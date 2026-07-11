@@ -9,7 +9,7 @@
         <relativePath/> <!-- lookup parent from repository -->
     </parent>
     <groupId>com.menuly</groupId>
-    <artifactId>qrmenu-backend</artifactId>
+    <artifactId>menuly-api</artifactId>
     <version>0.0.1-SNAPSHOT</version>
     <name/>
     <description/>

@@ -1,13 +1,12 @@
-package com.menuly.qrmenu;
+package com.menuly.api;
 
 import org.junit.jupiter.api.Test;
 import org.springframework.boot.test.context.SpringBootTest;
 
 @SpringBootTest
-class QrmenuBackendApplicationTests {
+class MenulyApiApplicationTests {
 
-	@Test
-	void contextLoads() {
-	}
-
+    @Test
+    void contextLoads() {
+    }
 }
