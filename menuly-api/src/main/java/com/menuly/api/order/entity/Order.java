@@ -5,6 +5,7 @@ import java.util.ArrayList;
 import java.util.List;
 
 import com.menuly.api.common.entity.TenantBaseEntity;
+import com.menuly.api.order.entity.enums.OrderStatus;
 import com.menuly.api.tenant.entity.TableSession;
 
 import jakarta.persistence.CascadeType;

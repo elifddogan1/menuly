@@ -1,7 +1,11 @@
 package com.menuly.api.tenant.entity;
 
 import java.math.BigDecimal;
+
 import com.menuly.api.common.entity.TenantBaseEntity;
+import com.menuly.api.tenant.entity.enums.PaymentStatus;
+import com.menuly.api.tenant.entity.enums.SessionStatus;
+
 import jakarta.persistence.Column;
 import jakarta.persistence.Entity;
 import jakarta.persistence.EnumType;

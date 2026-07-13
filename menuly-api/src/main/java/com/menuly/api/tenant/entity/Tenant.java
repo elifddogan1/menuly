@@ -1,6 +1,8 @@
 package com.menuly.api.tenant.entity;
 
 import com.menuly.api.common.entity.BaseEntity;
+import com.menuly.api.tenant.entity.enums.PaymentFlowType;
+
 import jakarta.persistence.Column;
 import jakarta.persistence.Entity;
 import jakarta.persistence.EnumType;

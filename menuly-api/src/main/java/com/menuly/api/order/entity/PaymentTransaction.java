@@ -3,6 +3,8 @@ package com.menuly.api.order.entity;
 import java.math.BigDecimal;
 
 import com.menuly.api.common.entity.TenantBaseEntity;
+import com.menuly.api.order.entity.enums.PaymentMethod;
+import com.menuly.api.order.entity.enums.PaymentTransactionStatus;
 import com.menuly.api.tenant.entity.TableSession;
 
 import jakarta.persistence.Column;

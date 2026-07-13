@@ -1,6 +1,8 @@
 package com.menuly.api.catalog.entity;
 
+import com.menuly.api.catalog.entity.enums.ProductOptionType;
 import com.menuly.api.common.entity.TenantBaseEntity;
+
 import jakarta.persistence.Column;
 import jakarta.persistence.Entity;
 import jakarta.persistence.EnumType;

@@ -1,4 +1,4 @@
-package com.menuly.api.tenant.entity;
+package com.menuly.api.tenant.entity.enums;
 
 public enum PaymentStatus {
     PENDING,

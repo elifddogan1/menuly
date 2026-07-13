@@ -1,4 +1,4 @@
-package com.menuly.api.order.entity;
+package com.menuly.api.order.entity.enums;
 
 public enum PaymentMethod {
     CASH,
