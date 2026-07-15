@@ -28,3 +28,6 @@ cloudinary:
   cloud-name: ${CLOUDINARY_CLOUD_NAME:}
   api-key: ${CLOUDINARY_API_KEY:}
   api-secret: ${CLOUDINARY_API_SECRET:}
+
+app:
+  frontend-base-url: ${FRONTEND_BASE_URL:http://localhost:3000}
