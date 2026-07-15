@@ -13,9 +13,6 @@ public final class TableRequest {
     public static class Create {
         @NotBlank(message = "Table number cannot be blank")
         private String tableNo;
-
-        @NotBlank(message = "QR hash cannot be blank")
-        private String qrHash;
     }
 
     @Getter
@@ -23,8 +20,5 @@ public final class TableRequest {
     public static class Update {
         @NotBlank(message = "Table number cannot be blank")
         private String tableNo;
-
-        @NotBlank(message = "QR hash cannot be blank")
-        private String qrHash;
     }
 }

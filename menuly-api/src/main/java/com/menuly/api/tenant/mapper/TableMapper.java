@@ -16,7 +16,7 @@ public class TableMapper {
         return Table.builder()
                 .tenantId(tenantId)
                 .tableNo(request.getTableNo())
-                .qrHash(request.getQrHash())
+                .qrHash(java.util.UUID.randomUUID().toString().replace("-", ""))
                 .build();
     }
 

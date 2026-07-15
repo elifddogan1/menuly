@@ -1,11 +1,14 @@
 package com.menuly.api.tenant.v1.controller;
 
+import com.menuly.api.common.qrcode.QrCodeService;
 import com.menuly.api.tenant.service.TableService;
 import com.menuly.api.tenant.v1.dto.TableRequest;
 import com.menuly.api.tenant.v1.dto.TableResponse;
 import jakarta.validation.Valid;
 import lombok.RequiredArgsConstructor;
+import org.springframework.beans.factory.annotation.Value;
 import org.springframework.http.HttpStatus;
+import org.springframework.http.MediaType;
 import org.springframework.http.ResponseEntity;
 import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.web.bind.annotation.*;
@@ -20,6 +23,10 @@ import java.util.UUID;
 public class TableController {
 
     private final TableService tableService;
+    private final QrCodeService qrCodeService;
+
+    @Value("${app.frontend-base-url}")
+    private String frontendBaseUrl;
 
     @PostMapping
     public ResponseEntity<TableResponse.Detail> createTable(
@@ -54,5 +61,37 @@ public class TableController {
             @PathVariable UUID id) {
         tableService.deleteTable(id);
         return ResponseEntity.noContent().build();
+    }
+
+    @GetMapping("/{id}/qr")
+    public ResponseEntity<byte[]> getTableQrCode(
+            @PathVariable UUID id,
+            @RequestParam(value = "width", defaultValue = "300") int width,
+            @RequestParam(value = "height", defaultValue = "300") int height) {
+        TableResponse.Detail table = tableService.getTableById(id);
+        
+        String qrContent = String.format("%s/menu/%s?table=%s", 
+                frontendBaseUrl, table.getTenantId(), table.getQrHash());
+        
+        byte[] qrImage = qrCodeService.generateQrCodePng(qrContent, width, height);
+        
+        return ResponseEntity.ok()
+                .contentType(MediaType.IMAGE_PNG)
+                .body(qrImage);
+    }
+
+    @GetMapping(value = "/{id}/qr/svg", produces = MediaType.APPLICATION_XML_VALUE)
+    public ResponseEntity<String> getTableQrCodeSvg(
+            @PathVariable UUID id,
+            @RequestParam(value = "width", defaultValue = "300") int width,
+            @RequestParam(value = "height", defaultValue = "300") int height) {
+        TableResponse.Detail table = tableService.getTableById(id);
+        
+        String qrContent = String.format("%s/menu/%s?table=%s", 
+                frontendBaseUrl, table.getTenantId(), table.getQrHash());
+        
+        String qrSvg = qrCodeService.generateQrCodeSvg(qrContent, width, height);
+        
+        return ResponseEntity.ok(qrSvg);
     }
 }

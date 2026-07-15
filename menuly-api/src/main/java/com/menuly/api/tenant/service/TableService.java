@@ -65,7 +65,6 @@ public class TableService {
                 .orElseThrow(() -> new RuntimeException("Table not found with id: " + id + " for tenant: " + tenantId));
 
         table.setTableNo(request.getTableNo());
-        table.setQrHash(request.getQrHash());
 
         Table updatedTable = tableRepository.save(table);
         return tableMapper.toDetail(updatedTable);
