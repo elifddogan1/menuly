@@ -5,6 +5,7 @@ import com.menuly.api.catalog.mapper.CategoryMapper;
 import com.menuly.api.catalog.repository.CategoryRepository;
 import com.menuly.api.catalog.v1.dto.CategoryRequest;
 import com.menuly.api.catalog.v1.dto.CategoryResponse;
+import com.menuly.api.security.TenantContextHolder;
 import com.menuly.api.tenant.repository.TenantRepository;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
@@ -24,9 +25,14 @@ public class CategoryService {
     private final TenantRepository tenantRepository;
     private final CategoryMapper categoryMapper;
 
+    // ==========================================
+    // TENANT ADMIN OPERATIONS (Uses Context)
+    // ==========================================
+
     @Transactional
-    public CategoryResponse.Detail createCategory(UUID tenantId, CategoryRequest.Create request) {
-        log.info("Creating category for tenantId: {}, name: {}", tenantId, request.getName());
+    public CategoryResponse.Detail createCategory(CategoryRequest.Create request) {
+        UUID tenantId = TenantContextHolder.getTenantId();
+        log.info("Creating category for tenantId (from context): {}, name: {}", tenantId, request.getName());
         
         if (!tenantRepository.existsById(tenantId)) {
             throw new RuntimeException("Tenant not found with id: " + tenantId);
@@ -37,15 +43,17 @@ public class CategoryService {
         return categoryMapper.toDetail(savedCategory);
     }
 
-    public CategoryResponse.Detail getCategoryById(UUID tenantId, UUID id) {
-        log.info("Fetching category by id: {} for tenantId: {}", id, tenantId);
+    public CategoryResponse.Detail getCategoryByIdForTenant(UUID id) {
+        UUID tenantId = TenantContextHolder.getTenantId();
+        log.info("Fetching category by id: {} for tenantId (from context): {}", id, tenantId);
         Category category = categoryRepository.findByIdAndTenantIdAndIsDeletedFalse(id, tenantId)
                 .orElseThrow(() -> new RuntimeException("Category not found with id: " + id + " for tenant: " + tenantId));
         return categoryMapper.toDetail(category);
     }
 
-    public List<CategoryResponse.Detail> getCategories(UUID tenantId, CategoryRequest.Search search) {
-        log.info("Fetching categories for tenantId: {} with search criteria", tenantId);
+    public List<CategoryResponse.Detail> getCategoriesForTenant(CategoryRequest.Search search) {
+        UUID tenantId = TenantContextHolder.getTenantId();
+        log.info("Fetching categories for tenantId (from context): {} with search criteria", tenantId);
         List<Category> categories;
         if (search != null) {
             categories = categoryRepository.searchCategories(tenantId, search.getName());
@@ -58,8 +66,9 @@ public class CategoryService {
     }
 
     @Transactional
-    public CategoryResponse.Detail updateCategory(UUID tenantId, UUID id, CategoryRequest.Update request) {
-        log.info("Updating category with id: {} for tenantId: {}", id, tenantId);
+    public CategoryResponse.Detail updateCategory(UUID id, CategoryRequest.Update request) {
+        UUID tenantId = TenantContextHolder.getTenantId();
+        log.info("Updating category with id: {} for tenantId (from context): {}", id, tenantId);
         
         Category category = categoryRepository.findByIdAndTenantIdAndIsDeletedFalse(id, tenantId)
                 .orElseThrow(() -> new RuntimeException("Category not found with id: " + id + " for tenant: " + tenantId));
@@ -72,13 +81,38 @@ public class CategoryService {
     }
 
     @Transactional
-    public void deleteCategory(UUID tenantId, UUID id) {
-        log.info("Soft deleting category with id: {} for tenantId: {}", id, tenantId);
+    public void deleteCategory(UUID id) {
+        UUID tenantId = TenantContextHolder.getTenantId();
+        log.info("Soft deleting category with id: {} for tenantId (from context): {}", id, tenantId);
         
         Category category = categoryRepository.findByIdAndTenantIdAndIsDeletedFalse(id, tenantId)
                 .orElseThrow(() -> new RuntimeException("Category not found with id: " + id + " for tenant: " + tenantId));
 
         category.setDeleted(true);
         categoryRepository.save(category);
+    }
+
+    // ==========================================
+    // PUBLIC OPERATIONS (Uses Path Param)
+    // ==========================================
+
+    public CategoryResponse.Detail getCategoryByIdForPublic(UUID tenantId, UUID id) {
+        log.info("Public: Fetching category by id: {} for tenantId: {}", id, tenantId);
+        Category category = categoryRepository.findByIdAndTenantIdAndIsDeletedFalse(id, tenantId)
+                .orElseThrow(() -> new RuntimeException("Category not found with id: " + id + " for tenant: " + tenantId));
+        return categoryMapper.toDetail(category);
+    }
+
+    public List<CategoryResponse.Detail> getCategoriesForPublic(UUID tenantId, CategoryRequest.Search search) {
+        log.info("Public: Fetching categories for tenantId: {}", tenantId);
+        List<Category> categories;
+        if (search != null) {
+            categories = categoryRepository.searchCategories(tenantId, search.getName());
+        } else {
+            categories = categoryRepository.findByTenantIdAndIsDeletedFalseOrderByDisplayOrderAsc(tenantId);
+        }
+        return categories.stream()
+                .map(categoryMapper::toDetail)
+                .collect(Collectors.toList());
     }
 }

@@ -15,6 +15,7 @@ import com.menuly.api.catalog.v1.dto.ProductOptionResponse;
 import com.menuly.api.catalog.v1.dto.ProductOptionValueResponse;
 import com.menuly.api.catalog.v1.dto.ProductRequest;
 import com.menuly.api.catalog.v1.dto.ProductResponse;
+import com.menuly.api.security.TenantContextHolder;
 import com.menuly.api.tenant.repository.TenantRepository;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
@@ -39,9 +40,14 @@ public class ProductService {
     private final ProductOptionMapper productOptionMapper;
     private final ProductOptionValueMapper productOptionValueMapper;
 
+    // ==========================================
+    // TENANT ADMIN OPERATIONS (Uses Context)
+    // ==========================================
+
     @Transactional
-    public ProductResponse.Detail createProduct(UUID tenantId, ProductRequest.Create request) {
-        log.info("Creating product for tenantId: {}, name: {}", tenantId, request.getName());
+    public ProductResponse.Detail createProduct(ProductRequest.Create request) {
+        UUID tenantId = TenantContextHolder.getTenantId();
+        log.info("Creating product for tenantId (from context): {}, name: {}", tenantId, request.getName());
 
         if (!tenantRepository.existsById(tenantId)) {
             throw new RuntimeException("Tenant not found with id: " + tenantId);
@@ -55,8 +61,9 @@ public class ProductService {
         return productMapper.toDetail(savedProduct);
     }
 
-    public ProductResponse.Detail getProductById(UUID tenantId, UUID id) {
-        log.info("Fetching product by id: {} for tenantId: {}", id, tenantId);
+    public ProductResponse.Detail getProductByIdForTenant(UUID id) {
+        UUID tenantId = TenantContextHolder.getTenantId();
+        log.info("Fetching product by id: {} for tenantId (from context): {}", id, tenantId);
         Product product = productRepository.findByIdAndTenantIdAndIsDeletedFalse(id, tenantId)
                 .orElseThrow(() -> new RuntimeException("Product not found with id: " + id + " for tenant: " + tenantId));
 
@@ -64,8 +71,9 @@ public class ProductService {
         return productMapper.toDetail(product, optionDetails);
     }
 
-    public List<ProductResponse.Detail> getProducts(UUID tenantId, ProductRequest.Search search) {
-        log.info("Fetching products for tenantId: {} with search criteria", tenantId);
+    public List<ProductResponse.Detail> getProductsForTenant(ProductRequest.Search search) {
+        UUID tenantId = TenantContextHolder.getTenantId();
+        log.info("Fetching products for tenantId (from context): {} with search criteria", tenantId);
         List<Product> products;
         if (search != null) {
             products = productRepository.searchProducts(
@@ -85,8 +93,9 @@ public class ProductService {
     }
 
     @Transactional
-    public ProductResponse.Detail updateProduct(UUID tenantId, UUID id, ProductRequest.Update request) {
-        log.info("Updating product with id: {} for tenantId: {}", id, tenantId);
+    public ProductResponse.Detail updateProduct(UUID id, ProductRequest.Update request) {
+        UUID tenantId = TenantContextHolder.getTenantId();
+        log.info("Updating product with id: {} for tenantId (from context): {}", id, tenantId);
 
         Product product = productRepository.findByIdAndTenantIdAndIsDeletedFalse(id, tenantId)
                 .orElseThrow(() -> new RuntimeException("Product not found with id: " + id + " for tenant: " + tenantId));
@@ -106,14 +115,48 @@ public class ProductService {
     }
 
     @Transactional
-    public void deleteProduct(UUID tenantId, UUID id) {
-        log.info("Soft deleting product with id: {} for tenantId: {}", id, tenantId);
+    public void deleteProduct(UUID id) {
+        UUID tenantId = TenantContextHolder.getTenantId();
+        log.info("Soft deleting product with id: {} for tenantId (from context): {}", id, tenantId);
 
         Product product = productRepository.findByIdAndTenantIdAndIsDeletedFalse(id, tenantId)
                 .orElseThrow(() -> new RuntimeException("Product not found with id: " + id + " for tenant: " + tenantId));
 
         product.setDeleted(true);
         productRepository.save(product);
+    }
+
+    // ==========================================
+    // PUBLIC OPERATIONS (Uses Path Param)
+    // ==========================================
+
+    public ProductResponse.Detail getProductByIdForPublic(UUID tenantId, UUID id) {
+        log.info("Public: Fetching product by id: {} for tenantId: {}", id, tenantId);
+        Product product = productRepository.findByIdAndTenantIdAndIsDeletedFalse(id, tenantId)
+                .orElseThrow(() -> new RuntimeException("Product not found with id: " + id + " for tenant: " + tenantId));
+
+        List<ProductOptionResponse.Detail> optionDetails = getProductOptionsWithValues(tenantId, id);
+        return productMapper.toDetail(product, optionDetails);
+    }
+
+    public List<ProductResponse.Detail> getProductsForPublic(UUID tenantId, ProductRequest.Search search) {
+        log.info("Public: Fetching products for tenantId: {}", tenantId);
+        List<Product> products;
+        if (search != null) {
+            products = productRepository.searchProducts(
+                    tenantId,
+                    search.getCategoryId(),
+                    search.getName(),
+                    search.getMinPrice(),
+                    search.getMaxPrice(),
+                    search.getIsAvailable()
+            );
+        } else {
+            products = productRepository.findByTenantIdAndIsDeletedFalse(tenantId);
+        }
+        return products.stream()
+                .map(productMapper::toDetail)
+                .collect(Collectors.toList());
     }
 
     private List<ProductOptionResponse.Detail> getProductOptionsWithValues(UUID tenantId, UUID productId) {

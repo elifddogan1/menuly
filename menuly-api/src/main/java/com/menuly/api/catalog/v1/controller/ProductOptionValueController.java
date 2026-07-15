@@ -7,55 +7,52 @@ import jakarta.validation.Valid;
 import lombok.RequiredArgsConstructor;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
+import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.web.bind.annotation.*;
 import java.util.List;
 import java.util.UUID;
 
 @RestController
-@RequestMapping("/api/v1/tenants/{tenantId}/product-option-values")
+@RequestMapping("/api/v1/tenant/product-option-values")
 @RequiredArgsConstructor
+@PreAuthorize("hasRole('TENANT')")
 public class ProductOptionValueController {
 
     private final ProductOptionValueService productOptionValueService;
 
     @PostMapping
     public ResponseEntity<ProductOptionValueResponse.Detail> createOptionValue(
-            @PathVariable UUID tenantId,
             @Valid @RequestBody ProductOptionValueRequest.Create request) {
-        ProductOptionValueResponse.Detail detail = productOptionValueService.createOptionValue(tenantId, request);
+        ProductOptionValueResponse.Detail detail = productOptionValueService.createOptionValue(request);
         return ResponseEntity.status(HttpStatus.CREATED).body(detail);
     }
 
     @GetMapping("/{id}")
     public ResponseEntity<ProductOptionValueResponse.Detail> getOptionValueById(
-            @PathVariable UUID tenantId,
             @PathVariable UUID id) {
-        ProductOptionValueResponse.Detail detail = productOptionValueService.getOptionValueById(tenantId, id);
+        ProductOptionValueResponse.Detail detail = productOptionValueService.getOptionValueByIdForTenant(id);
         return ResponseEntity.ok(detail);
     }
 
     @GetMapping("/option/{optionId}")
     public ResponseEntity<List<ProductOptionValueResponse.Detail>> getOptionValuesByOptionId(
-            @PathVariable UUID tenantId,
             @PathVariable UUID optionId) {
-        List<ProductOptionValueResponse.Detail> details = productOptionValueService.getOptionValuesByOptionId(tenantId, optionId);
+        List<ProductOptionValueResponse.Detail> details = productOptionValueService.getOptionValuesByOptionIdForTenant(optionId);
         return ResponseEntity.ok(details);
     }
 
     @PutMapping("/{id}")
     public ResponseEntity<ProductOptionValueResponse.Detail> updateOptionValue(
-            @PathVariable UUID tenantId,
             @PathVariable UUID id,
             @Valid @RequestBody ProductOptionValueRequest.Update request) {
-        ProductOptionValueResponse.Detail detail = productOptionValueService.updateOptionValue(tenantId, id, request);
+        ProductOptionValueResponse.Detail detail = productOptionValueService.updateOptionValue(id, request);
         return ResponseEntity.ok(detail);
     }
 
     @DeleteMapping("/{id}")
     public ResponseEntity<Void> deleteOptionValue(
-            @PathVariable UUID tenantId,
             @PathVariable UUID id) {
-        productOptionValueService.deleteOptionValue(tenantId, id);
+        productOptionValueService.deleteOptionValue(id);
         return ResponseEntity.noContent().build();
     }
 }

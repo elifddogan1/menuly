@@ -11,6 +11,7 @@ import com.menuly.api.catalog.repository.ProductRepository;
 import com.menuly.api.catalog.v1.dto.ProductOptionRequest;
 import com.menuly.api.catalog.v1.dto.ProductOptionResponse;
 import com.menuly.api.catalog.v1.dto.ProductOptionValueResponse;
+import com.menuly.api.security.TenantContextHolder;
 import com.menuly.api.tenant.repository.TenantRepository;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
@@ -33,9 +34,14 @@ public class ProductOptionService {
     private final ProductOptionMapper productOptionMapper;
     private final ProductOptionValueMapper productOptionValueMapper;
 
+    // ==========================================
+    // TENANT ADMIN OPERATIONS (Uses Context)
+    // ==========================================
+
     @Transactional
-    public ProductOptionResponse.Detail createOption(UUID tenantId, ProductOptionRequest.Create request) {
-        log.info("Creating option for tenantId: {}, title: {}", tenantId, request.getTitle());
+    public ProductOptionResponse.Detail createOption(ProductOptionRequest.Create request) {
+        UUID tenantId = TenantContextHolder.getTenantId();
+        log.info("Creating option for tenantId (from context): {}, title: {}", tenantId, request.getTitle());
 
         if (!tenantRepository.existsById(tenantId)) {
             throw new RuntimeException("Tenant not found with id: " + tenantId);
@@ -49,41 +55,20 @@ public class ProductOptionService {
         return productOptionMapper.toDetail(savedOption);
     }
 
-    public ProductOptionResponse.Detail getOptionById(UUID tenantId, UUID id) {
-        log.info("Fetching option by id: {} for tenantId: {}", id, tenantId);
-        ProductOption option = productOptionRepository.findByIdAndTenantIdAndIsDeletedFalse(id, tenantId)
-                .orElseThrow(() -> new RuntimeException("Product option not found with id: " + id + " for tenant: " + tenantId));
-
-        List<ProductOptionValue> values = productOptionValueRepository.findByOptionIdAndTenantIdAndIsDeletedFalse(id, tenantId);
-        List<ProductOptionValueResponse.Detail> valueDetails = values.stream()
-                .map(productOptionValueMapper::toDetail)
-                .collect(Collectors.toList());
-
-        return productOptionMapper.toDetail(option, valueDetails);
+    public ProductOptionResponse.Detail getOptionByIdForTenant(UUID id) {
+        UUID tenantId = TenantContextHolder.getTenantId();
+        return getOptionByIdForPublic(tenantId, id);
     }
 
-    public List<ProductOptionResponse.Detail> getOptionsByProductId(UUID tenantId, UUID productId) {
-        log.info("Fetching options for productId: {} and tenantId: {}", productId, tenantId);
-        
-        if (!productRepository.findByIdAndTenantIdAndIsDeletedFalse(productId, tenantId).isPresent()) {
-            throw new RuntimeException("Product not found with id: " + productId + " for tenant: " + tenantId);
-        }
-
-        List<ProductOption> options = productOptionRepository.findByProductIdAndTenantIdAndIsDeletedFalse(productId, tenantId);
-        return options.stream()
-                .map(option -> {
-                    List<ProductOptionValue> values = productOptionValueRepository.findByOptionIdAndTenantIdAndIsDeletedFalse(option.getId(), tenantId);
-                    List<ProductOptionValueResponse.Detail> valueDetails = values.stream()
-                            .map(productOptionValueMapper::toDetail)
-                            .collect(Collectors.toList());
-                    return productOptionMapper.toDetail(option, valueDetails);
-                })
-                .collect(Collectors.toList());
+    public List<ProductOptionResponse.Detail> getOptionsByProductIdForTenant(UUID productId) {
+        UUID tenantId = TenantContextHolder.getTenantId();
+        return getOptionsByProductIdForPublic(tenantId, productId);
     }
 
     @Transactional
-    public ProductOptionResponse.Detail updateOption(UUID tenantId, UUID id, ProductOptionRequest.Update request) {
-        log.info("Updating option with id: {} for tenantId: {}", id, tenantId);
+    public ProductOptionResponse.Detail updateOption(UUID id, ProductOptionRequest.Update request) {
+        UUID tenantId = TenantContextHolder.getTenantId();
+        log.info("Updating option with id: {} for tenantId (from context): {}", id, tenantId);
 
         ProductOption option = productOptionRepository.findByIdAndTenantIdAndIsDeletedFalse(id, tenantId)
                 .orElseThrow(() -> new RuntimeException("Product option not found with id: " + id + " for tenant: " + tenantId));
@@ -103,13 +88,50 @@ public class ProductOptionService {
     }
 
     @Transactional
-    public void deleteOption(UUID tenantId, UUID id) {
-        log.info("Soft deleting option with id: {} for tenantId: {}", id, tenantId);
+    public void deleteOption(UUID id) {
+        UUID tenantId = TenantContextHolder.getTenantId();
+        log.info("Soft deleting option with id: {} for tenantId (from context): {}", id, tenantId);
 
         ProductOption option = productOptionRepository.findByIdAndTenantIdAndIsDeletedFalse(id, tenantId)
                 .orElseThrow(() -> new RuntimeException("Product option not found with id: " + id + " for tenant: " + tenantId));
 
         option.setDeleted(true);
         productOptionRepository.save(option);
+    }
+
+    // ==========================================
+    // PUBLIC OPERATIONS (Uses Path Param)
+    // ==========================================
+
+    public ProductOptionResponse.Detail getOptionByIdForPublic(UUID tenantId, UUID id) {
+        log.info("Public: Fetching option by id: {} for tenantId: {}", id, tenantId);
+        ProductOption option = productOptionRepository.findByIdAndTenantIdAndIsDeletedFalse(id, tenantId)
+                .orElseThrow(() -> new RuntimeException("Product option not found with id: " + id + " for tenant: " + tenantId));
+
+        List<ProductOptionValue> values = productOptionValueRepository.findByOptionIdAndTenantIdAndIsDeletedFalse(id, tenantId);
+        List<ProductOptionValueResponse.Detail> valueDetails = values.stream()
+                .map(productOptionValueMapper::toDetail)
+                .collect(Collectors.toList());
+
+        return productOptionMapper.toDetail(option, valueDetails);
+    }
+
+    public List<ProductOptionResponse.Detail> getOptionsByProductIdForPublic(UUID tenantId, UUID productId) {
+        log.info("Public: Fetching options for productId: {} and tenantId: {}", productId, tenantId);
+        
+        if (!productRepository.findByIdAndTenantIdAndIsDeletedFalse(productId, tenantId).isPresent()) {
+            throw new RuntimeException("Product not found with id: " + productId + " for tenant: " + tenantId);
+        }
+
+        List<ProductOption> options = productOptionRepository.findByProductIdAndTenantIdAndIsDeletedFalse(productId, tenantId);
+        return options.stream()
+                .map(option -> {
+                    List<ProductOptionValue> values = productOptionValueRepository.findByOptionIdAndTenantIdAndIsDeletedFalse(option.getId(), tenantId);
+                    List<ProductOptionValueResponse.Detail> valueDetails = values.stream()
+                            .map(productOptionValueMapper::toDetail)
+                            .collect(Collectors.toList());
+                    return productOptionMapper.toDetail(option, valueDetails);
+                })
+                .collect(Collectors.toList());
     }
 }
