@@ -1,5 +1,6 @@
 package com.menuly.api.tenant.service;
 
+import com.menuly.api.security.TenantContextHolder;
 import com.menuly.api.tenant.entity.Table;
 import com.menuly.api.tenant.mapper.TableMapper;
 import com.menuly.api.tenant.repository.TableRepository;
@@ -26,8 +27,9 @@ public class TableService {
     private final TableMapper tableMapper;
 
     @Transactional
-    public TableResponse.Detail createTable(UUID tenantId, TableRequest.Create request) {
-        log.info("Creating table for tenantId: {}, tableNo: {}", tenantId, request.getTableNo());
+    public TableResponse.Detail createTable(TableRequest.Create request) {
+        UUID tenantId = TenantContextHolder.getTenantId();
+        log.info("Creating table for tenantId (from context): {}, tableNo: {}", tenantId, request.getTableNo());
         
         if (!tenantRepository.existsById(tenantId)) {
             throw new RuntimeException("Tenant not found with id: " + tenantId);
@@ -38,23 +40,26 @@ public class TableService {
         return tableMapper.toDetail(savedTable);
     }
 
-    public TableResponse.Detail getTableById(UUID tenantId, UUID id) {
-        log.info("Fetching table by id: {} for tenantId: {}", id, tenantId);
+    public TableResponse.Detail getTableById(UUID id) {
+        UUID tenantId = TenantContextHolder.getTenantId();
+        log.info("Fetching table by id: {} for tenantId (from context): {}", id, tenantId);
         Table table = tableRepository.findByIdAndTenantIdAndIsDeletedFalse(id, tenantId)
                 .orElseThrow(() -> new RuntimeException("Table not found with id: " + id + " for tenant: " + tenantId));
         return tableMapper.toDetail(table);
     }
 
-    public List<TableResponse.Detail> getTablesByTenant(UUID tenantId) {
-        log.info("Fetching all active tables for tenantId: {}", tenantId);
+    public List<TableResponse.Detail> getTablesByTenant() {
+        UUID tenantId = TenantContextHolder.getTenantId();
+        log.info("Fetching all active tables for tenantId (from context): {}", tenantId);
         return tableRepository.findByTenantIdAndIsDeletedFalse(tenantId).stream()
                 .map(tableMapper::toDetail)
                 .collect(Collectors.toList());
     }
 
     @Transactional
-    public TableResponse.Detail updateTable(UUID tenantId, UUID id, TableRequest.Update request) {
-        log.info("Updating table with id: {} for tenantId: {}", id, tenantId);
+    public TableResponse.Detail updateTable(UUID id, TableRequest.Update request) {
+        UUID tenantId = TenantContextHolder.getTenantId();
+        log.info("Updating table with id: {} for tenantId (from context): {}", id, tenantId);
         
         Table table = tableRepository.findByIdAndTenantIdAndIsDeletedFalse(id, tenantId)
                 .orElseThrow(() -> new RuntimeException("Table not found with id: " + id + " for tenant: " + tenantId));
@@ -67,8 +72,9 @@ public class TableService {
     }
 
     @Transactional
-    public void deleteTable(UUID tenantId, UUID id) {
-        log.info("Soft deleting table with id: {} for tenantId: {}", id, tenantId);
+    public void deleteTable(UUID id) {
+        UUID tenantId = TenantContextHolder.getTenantId();
+        log.info("Soft deleting table with id: {} for tenantId (from context): {}", id, tenantId);
         
         Table table = tableRepository.findByIdAndTenantIdAndIsDeletedFalse(id, tenantId)
                 .orElseThrow(() -> new RuntimeException("Table not found with id: " + id + " for tenant: " + tenantId));

@@ -1,5 +1,6 @@
 package com.menuly.api.tenant.service;
 
+import com.menuly.api.security.TenantContextHolder;
 import com.menuly.api.tenant.entity.Table;
 import com.menuly.api.tenant.entity.TableSession;
 import com.menuly.api.tenant.mapper.TableSessionMapper;
@@ -26,6 +27,49 @@ public class TableSessionService {
     private final TableRepository tableRepository;
     private final TableSessionMapper tableSessionMapper;
 
+    // ==========================================
+    // TENANT ADMIN OPERATIONS (Uses Context)
+    // ==========================================
+
+    public List<TableSessionResponse.Detail> getSessionsByTenant() {
+        UUID tenantId = TenantContextHolder.getTenantId();
+        log.info("Fetching all active table sessions for tenantId (from context): {}", tenantId);
+        return tableSessionRepository.findByTenantIdAndIsDeletedFalse(tenantId).stream()
+                .map(tableSessionMapper::toDetail)
+                .collect(Collectors.toList());
+    }
+
+    @Transactional
+    public TableSessionResponse.Detail updateSessionStatus(UUID id, TableSessionRequest.UpdateStatus request) {
+        UUID tenantId = TenantContextHolder.getTenantId();
+        log.info("Updating table session status for id: {} for tenantId (from context): {}", id, tenantId);
+
+        TableSession session = tableSessionRepository.findByIdAndTenantIdAndIsDeletedFalse(id, tenantId)
+                .orElseThrow(() -> new RuntimeException("Table session not found with id: " + id + " for tenant: " + tenantId));
+
+        session.setSessionStatus(request.getSessionStatus());
+        session.setPaymentStatus(request.getPaymentStatus());
+
+        TableSession updatedSession = tableSessionRepository.save(session);
+        return tableSessionMapper.toDetail(updatedSession);
+    }
+
+    @Transactional
+    public void deleteSession(UUID id) {
+        UUID tenantId = TenantContextHolder.getTenantId();
+        log.info("Soft deleting table session with id: {} for tenantId (from context): {}", id, tenantId);
+
+        TableSession session = tableSessionRepository.findByIdAndTenantIdAndIsDeletedFalse(id, tenantId)
+                .orElseThrow(() -> new RuntimeException("Table session not found with id: " + id + " for tenant: " + tenantId));
+
+        session.setDeleted(true);
+        tableSessionRepository.save(session);
+    }
+
+    // ==========================================
+    // PUBLIC OPERATIONS (Uses Path Param)
+    // ==========================================
+
     @Transactional
     public TableSessionResponse.Detail createSession(UUID tenantId, TableSessionRequest.Create request) {
         log.info("Creating table session for tenantId: {}, tableId: {}", tenantId, request.getTableId());
@@ -43,37 +87,5 @@ public class TableSessionService {
         TableSession session = tableSessionRepository.findByIdAndTenantIdAndIsDeletedFalse(id, tenantId)
                 .orElseThrow(() -> new RuntimeException("Table session not found with id: " + id + " for tenant: " + tenantId));
         return tableSessionMapper.toDetail(session);
-    }
-
-    public List<TableSessionResponse.Detail> getSessionsByTenant(UUID tenantId) {
-        log.info("Fetching all active table sessions for tenantId: {}", tenantId);
-        return tableSessionRepository.findByTenantIdAndIsDeletedFalse(tenantId).stream()
-                .map(tableSessionMapper::toDetail)
-                .collect(Collectors.toList());
-    }
-
-    @Transactional
-    public TableSessionResponse.Detail updateSessionStatus(UUID tenantId, UUID id, TableSessionRequest.UpdateStatus request) {
-        log.info("Updating table session status for id: {} for tenantId: {}", id, tenantId);
-
-        TableSession session = tableSessionRepository.findByIdAndTenantIdAndIsDeletedFalse(id, tenantId)
-                .orElseThrow(() -> new RuntimeException("Table session not found with id: " + id + " for tenant: " + tenantId));
-
-        session.setSessionStatus(request.getSessionStatus());
-        session.setPaymentStatus(request.getPaymentStatus());
-
-        TableSession updatedSession = tableSessionRepository.save(session);
-        return tableSessionMapper.toDetail(updatedSession);
-    }
-
-    @Transactional
-    public void deleteSession(UUID tenantId, UUID id) {
-        log.info("Soft deleting table session with id: {} for tenantId: {}", id, tenantId);
-
-        TableSession session = tableSessionRepository.findByIdAndTenantIdAndIsDeletedFalse(id, tenantId)
-                .orElseThrow(() -> new RuntimeException("Table session not found with id: " + id + " for tenant: " + tenantId));
-
-        session.setDeleted(true);
-        tableSessionRepository.save(session);
     }
 }
