@@ -11,4 +11,5 @@ import java.util.UUID;
 public interface TableRepository extends JpaRepository<Table, UUID> {
     List<Table> findByTenantIdAndIsDeletedFalse(UUID tenantId);
     Optional<Table> findByIdAndTenantIdAndIsDeletedFalse(UUID id, UUID tenantId);
+    Optional<Table> findByTenantIdAndQrHashAndIsDeletedFalse(UUID tenantId, String qrHash);
 }

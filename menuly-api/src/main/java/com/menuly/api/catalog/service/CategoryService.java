@@ -55,7 +55,7 @@ public class CategoryService {
         UUID tenantId = TenantContextHolder.getTenantId();
         log.info("Fetching categories for tenantId (from context): {} with search criteria", tenantId);
         List<Category> categories;
-        if (search != null) {
+        if (search != null && org.springframework.util.StringUtils.hasText(search.getName())) {
             categories = categoryRepository.searchCategories(tenantId, search.getName());
         } else {
             categories = categoryRepository.findByTenantIdAndIsDeletedFalseOrderByDisplayOrderAsc(tenantId);
@@ -106,7 +106,7 @@ public class CategoryService {
     public List<CategoryResponse.Detail> getCategoriesForPublic(UUID tenantId, CategoryRequest.Search search) {
         log.info("Public: Fetching categories for tenantId: {}", tenantId);
         List<Category> categories;
-        if (search != null) {
+        if (search != null && org.springframework.util.StringUtils.hasText(search.getName())) {
             categories = categoryRepository.searchCategories(tenantId, search.getName());
         } else {
             categories = categoryRepository.findByTenantIdAndIsDeletedFalseOrderByDisplayOrderAsc(tenantId);

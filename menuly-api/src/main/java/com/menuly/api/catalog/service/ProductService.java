@@ -75,7 +75,11 @@ public class ProductService {
         UUID tenantId = TenantContextHolder.getTenantId();
         log.info("Fetching products for tenantId (from context): {} with search criteria", tenantId);
         List<Product> products;
-        if (search != null) {
+        if (search != null && (search.getCategoryId() != null || 
+                               org.springframework.util.StringUtils.hasText(search.getName()) || 
+                               search.getMinPrice() != null || 
+                               search.getMaxPrice() != null || 
+                               search.getIsAvailable() != null)) {
             products = productRepository.searchProducts(
                     tenantId,
                     search.getCategoryId(),
@@ -142,7 +146,11 @@ public class ProductService {
     public List<ProductResponse.Detail> getProductsForPublic(UUID tenantId, ProductRequest.Search search) {
         log.info("Public: Fetching products for tenantId: {}", tenantId);
         List<Product> products;
-        if (search != null) {
+        if (search != null && (search.getCategoryId() != null || 
+                               org.springframework.util.StringUtils.hasText(search.getName()) || 
+                               search.getMinPrice() != null || 
+                               search.getMaxPrice() != null || 
+                               search.getIsAvailable() != null)) {
             products = productRepository.searchProducts(
                     tenantId,
                     search.getCategoryId(),

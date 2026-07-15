@@ -2,11 +2,14 @@ import apiClient from './apiClient';
 
 export default {
   // Public Menu
-  getPublicMenu(tenantSlug) {
-    return apiClient.get(`/public/catalog/tenant/${tenantSlug}`);
+  getPublicCategories(tenantId) {
+    return apiClient.get(`/public/tenants/${tenantId}/categories`);
   },
-  getPublicProductOptions(productId) {
-    return apiClient.get(`/public/catalog/product-options/product/${productId}`);
+  getPublicProducts(tenantId) {
+    return apiClient.get(`/public/tenants/${tenantId}/products`);
+  },
+  getPublicProductOptions(tenantId, productId) {
+    return apiClient.get(`/public/tenants/${tenantId}/product-options/product/${productId}`);
   },
   // Admin CRUD
   getCategories() {

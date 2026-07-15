@@ -81,4 +81,11 @@ public class TableService {
         table.setDeleted(true);
         tableRepository.save(table);
     }
+
+    public TableResponse.Detail getTableByQrHash(UUID tenantId, String qrHash) {
+        log.info("Fetching table by qrHash: {} for tenantId: {}", qrHash, tenantId);
+        Table table = tableRepository.findByTenantIdAndQrHashAndIsDeletedFalse(tenantId, qrHash)
+                .orElseThrow(() -> new RuntimeException("Table not found with hash: " + qrHash));
+        return tableMapper.toDetail(table);
+    }
 }

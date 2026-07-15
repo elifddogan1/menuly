@@ -15,7 +15,7 @@ const routes = [
   },
   // Customer QR Menu Rotaları
   {
-    path: '/m/:tenantSlug/:tableHash',
+    path: '/menu/:tenantId',
     component: () => import('../layouts/CustomerLayout.vue'),
     children: [
       {
@@ -24,7 +24,7 @@ const routes = [
         component: () => import('../views/public/WelcomeView.vue')
       },
       {
-        path: 'menu',
+        path: 'catalog',
         name: 'Menu',
         component: () => import('../views/public/MenuView.vue')
       }
