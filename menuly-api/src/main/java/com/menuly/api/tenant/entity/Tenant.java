@@ -12,15 +12,14 @@ import lombok.Builder;
 import lombok.Getter;
 import lombok.NoArgsConstructor;
 import lombok.Setter;
-import lombok.experimental.SuperBuilder;
 
 @Entity
 @jakarta.persistence.Table(name = "tenants")
 @Getter
 @Setter
+@Builder
 @NoArgsConstructor
 @AllArgsConstructor
-@SuperBuilder
 public class Tenant extends BaseEntity {
 
     @Column(name = "name", nullable = false)
@@ -36,4 +35,5 @@ public class Tenant extends BaseEntity {
     @Enumerated(EnumType.STRING)
     @Column(name = "payment_flow_type", nullable = false, length = 50)
     private PaymentFlowType paymentFlowType;
+
 }
