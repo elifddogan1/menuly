@@ -5,6 +5,7 @@ import com.menuly.api.order.mapper.OrderMapper;
 import com.menuly.api.order.repository.OrderRepository;
 import com.menuly.api.order.v1.dto.OrderRequest;
 import com.menuly.api.order.v1.dto.OrderResponse;
+import com.menuly.api.security.TenantContextHolder;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.stereotype.Service;
@@ -29,15 +30,18 @@ public class OrderService {
         return orderMapper.toDetail(savedOrder);
     }
 
-    public OrderResponse.Detail getOrderById(UUID tenantId, UUID id) {
-        log.info("Fetching order by id: {} for tenantId: {}", id, tenantId);
-        Order order = orderRepository.findByIdAndTenantIdAndIsDeletedFalse(id, tenantId)
-                .orElseThrow(() -> new RuntimeException("Order not found with id: " + id + " for tenant: " + tenantId));
-        return orderMapper.toDetail(order);
+    // ==========================================
+    // TENANT ADMIN OPERATIONS (Uses Context)
+    // ==========================================
+
+    public OrderResponse.Detail getOrderByIdForTenant(UUID id) {
+        UUID tenantId = TenantContextHolder.getTenantId();
+        return getOrderByIdForPublic(tenantId, id);
     }
 
-    public List<OrderResponse.Detail> getOrders(UUID tenantId, OrderRequest.Search search) {
-        log.info("Fetching orders for tenantId: {} with search criteria", tenantId);
+    public List<OrderResponse.Detail> getOrdersForTenant(OrderRequest.Search search) {
+        UUID tenantId = TenantContextHolder.getTenantId();
+        log.info("Fetching orders for tenantId (from context): {} with search criteria", tenantId);
         List<Order> orders;
         if (search != null) {
             orders = orderRepository.searchOrders(tenantId, search.getStatus(), search.getTableSessionId());
@@ -50,8 +54,9 @@ public class OrderService {
     }
 
     @Transactional
-    public OrderResponse.Detail updateOrderStatus(UUID tenantId, UUID id, OrderRequest.Update request) {
-        log.info("Updating order status with id: {} for tenantId: {}", id, tenantId);
+    public OrderResponse.Detail updateOrderStatus(UUID id, OrderRequest.Update request) {
+        UUID tenantId = TenantContextHolder.getTenantId();
+        log.info("Updating order status with id: {} for tenantId (from context): {}", id, tenantId);
         Order order = orderRepository.findByIdAndTenantIdAndIsDeletedFalse(id, tenantId)
                 .orElseThrow(() -> new RuntimeException("Order not found with id: " + id + " for tenant: " + tenantId));
 
@@ -65,8 +70,9 @@ public class OrderService {
     }
 
     @Transactional
-    public void deleteOrder(UUID tenantId, UUID id) {
-        log.info("Soft deleting order with id: {} for tenantId: {}", id, tenantId);
+    public void deleteOrder(UUID id) {
+        UUID tenantId = TenantContextHolder.getTenantId();
+        log.info("Soft deleting order with id: {} for tenantId (from context): {}", id, tenantId);
         Order order = orderRepository.findByIdAndTenantIdAndIsDeletedFalse(id, tenantId)
                 .orElseThrow(() -> new RuntimeException("Order not found with id: " + id + " for tenant: " + tenantId));
 
@@ -80,5 +86,16 @@ public class OrderService {
             });
         }
         orderRepository.save(order);
+    }
+
+    // ==========================================
+    // PUBLIC OPERATIONS (Uses Path Param)
+    // ==========================================
+
+    public OrderResponse.Detail getOrderByIdForPublic(UUID tenantId, UUID id) {
+        log.info("Public: Fetching order by id: {} for tenantId: {}", id, tenantId);
+        Order order = orderRepository.findByIdAndTenantIdAndIsDeletedFalse(id, tenantId)
+                .orElseThrow(() -> new RuntimeException("Order not found with id: " + id + " for tenant: " + tenantId));
+        return orderMapper.toDetail(order);
     }
 }

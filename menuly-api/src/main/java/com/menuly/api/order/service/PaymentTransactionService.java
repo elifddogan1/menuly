@@ -5,6 +5,7 @@ import com.menuly.api.order.mapper.PaymentTransactionMapper;
 import com.menuly.api.order.repository.PaymentTransactionRepository;
 import com.menuly.api.order.v1.dto.PaymentTransactionRequest;
 import com.menuly.api.order.v1.dto.PaymentTransactionResponse;
+import com.menuly.api.security.TenantContextHolder;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.stereotype.Service;
@@ -29,15 +30,18 @@ public class PaymentTransactionService {
         return paymentTransactionMapper.toDetail(savedTransaction);
     }
 
-    public PaymentTransactionResponse.Detail getTransactionById(UUID tenantId, UUID id) {
-        log.info("Fetching payment transaction by id: {} for tenantId: {}", id, tenantId);
-        PaymentTransaction transaction = paymentTransactionRepository.findByIdAndTenantIdAndIsDeletedFalse(id, tenantId)
-                .orElseThrow(() -> new RuntimeException("Payment transaction not found with id: " + id + " for tenant: " + tenantId));
-        return paymentTransactionMapper.toDetail(transaction);
+    // ==========================================
+    // TENANT ADMIN OPERATIONS (Uses Context)
+    // ==========================================
+
+    public PaymentTransactionResponse.Detail getTransactionByIdForTenant(UUID id) {
+        UUID tenantId = TenantContextHolder.getTenantId();
+        return getTransactionByIdForPublic(tenantId, id);
     }
 
-    public List<PaymentTransactionResponse.Detail> getTransactions(UUID tenantId, PaymentTransactionRequest.Search search) {
-        log.info("Fetching payment transactions for tenantId: {} with search criteria", tenantId);
+    public List<PaymentTransactionResponse.Detail> getTransactionsForTenant(PaymentTransactionRequest.Search search) {
+        UUID tenantId = TenantContextHolder.getTenantId();
+        log.info("Fetching payment transactions for tenantId (from context): {} with search criteria", tenantId);
         List<PaymentTransaction> transactions;
         if (search != null) {
             transactions = paymentTransactionRepository.searchTransactions(
@@ -52,8 +56,9 @@ public class PaymentTransactionService {
     }
 
     @Transactional
-    public PaymentTransactionResponse.Detail updateTransactionStatus(UUID tenantId, UUID id, PaymentTransactionRequest.UpdateStatus request) {
-        log.info("Updating payment transaction status for id: {} for tenantId: {}", id, tenantId);
+    public PaymentTransactionResponse.Detail updateTransactionStatus(UUID id, PaymentTransactionRequest.UpdateStatus request) {
+        UUID tenantId = TenantContextHolder.getTenantId();
+        log.info("Updating payment transaction status for id: {} for tenantId (from context): {}", id, tenantId);
         PaymentTransaction transaction = paymentTransactionRepository.findByIdAndTenantIdAndIsDeletedFalse(id, tenantId)
                 .orElseThrow(() -> new RuntimeException("Payment transaction not found with id: " + id + " for tenant: " + tenantId));
 
@@ -70,12 +75,24 @@ public class PaymentTransactionService {
     }
 
     @Transactional
-    public void deleteTransaction(UUID tenantId, UUID id) {
-        log.info("Soft deleting payment transaction with id: {} for tenantId: {}", id, tenantId);
+    public void deleteTransaction(UUID id) {
+        UUID tenantId = TenantContextHolder.getTenantId();
+        log.info("Soft deleting payment transaction with id: {} for tenantId (from context): {}", id, tenantId);
         PaymentTransaction transaction = paymentTransactionRepository.findByIdAndTenantIdAndIsDeletedFalse(id, tenantId)
                 .orElseThrow(() -> new RuntimeException("Payment transaction not found with id: " + id + " for tenant: " + tenantId));
 
         transaction.setDeleted(true);
         paymentTransactionRepository.save(transaction);
+    }
+
+    // ==========================================
+    // PUBLIC OPERATIONS (Uses Path Param)
+    // ==========================================
+
+    public PaymentTransactionResponse.Detail getTransactionByIdForPublic(UUID tenantId, UUID id) {
+        log.info("Public: Fetching payment transaction by id: {} for tenantId: {}", id, tenantId);
+        PaymentTransaction transaction = paymentTransactionRepository.findByIdAndTenantIdAndIsDeletedFalse(id, tenantId)
+                .orElseThrow(() -> new RuntimeException("Payment transaction not found with id: " + id + " for tenant: " + tenantId));
+        return paymentTransactionMapper.toDetail(transaction);
     }
 }
