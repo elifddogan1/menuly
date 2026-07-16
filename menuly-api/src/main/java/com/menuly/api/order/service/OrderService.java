@@ -1,18 +1,24 @@
 package com.menuly.api.order.service;
 
+import java.util.List;
+import java.util.UUID;
+import java.util.stream.Collectors;
+
+import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
+
 import com.menuly.api.order.entity.Order;
 import com.menuly.api.order.mapper.OrderMapper;
 import com.menuly.api.order.repository.OrderRepository;
 import com.menuly.api.order.v1.dto.OrderRequest;
 import com.menuly.api.order.v1.dto.OrderResponse;
 import com.menuly.api.security.TenantContextHolder;
+import com.menuly.api.tenant.repository.TableSessionRepository;
+import com.menuly.api.tenant.entity.TableSession;
+import com.menuly.api.tenant.entity.enums.SessionStatus;
+
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
-import org.springframework.stereotype.Service;
-import org.springframework.transaction.annotation.Transactional;
-import java.util.List;
-import java.util.UUID;
-import java.util.stream.Collectors;
 
 @Slf4j
 @Service
@@ -22,6 +28,7 @@ public class OrderService {
 
     private final OrderRepository orderRepository;
     private final OrderMapper orderMapper;
+    private final TableSessionRepository tableSessionRepository;
 
     @Transactional
     public OrderResponse.Detail saveOrder(Order order) {
@@ -36,7 +43,10 @@ public class OrderService {
 
     public OrderResponse.Detail getOrderByIdForTenant(UUID id) {
         UUID tenantId = TenantContextHolder.getTenantId();
-        return getOrderByIdForPublic(tenantId, id);
+        log.info("Tenant: Fetching order by id: {} for tenantId (from context): {}", id, tenantId);
+        Order order = orderRepository.findByIdAndTenantIdAndIsDeletedFalse(id, tenantId)
+                .orElseThrow(() -> new RuntimeException("Order not found with id: " + id + " for tenant: " + tenantId));
+        return orderMapper.toDetail(order);
     }
 
     public List<OrderResponse.Detail> getOrdersForTenant(OrderRequest.Search search) {
@@ -96,6 +106,27 @@ public class OrderService {
         log.info("Public: Fetching order by id: {} for tenantId: {}", id, tenantId);
         Order order = orderRepository.findByIdAndTenantIdAndIsDeletedFalse(id, tenantId)
                 .orElseThrow(() -> new RuntimeException("Order not found with id: " + id + " for tenant: " + tenantId));
+
+        if (order.getTableSession() == null || order.getTableSession().getSessionStatus() != SessionStatus.OPEN) {
+            throw new RuntimeException("This order belongs to a closed session and is no longer viewable.");
+        }
+
         return orderMapper.toDetail(order);
+    }
+
+    public List<OrderResponse.Detail> getOrdersForTableSessionForPublic(UUID tenantId, UUID tableSessionId) {
+        log.info("Public: Fetching orders for tableSessionId: {} for tenantId: {}", tableSessionId, tenantId);
+
+        TableSession tableSession = tableSessionRepository.findByIdAndTenantIdAndIsDeletedFalse(tableSessionId, tenantId)
+                .orElseThrow(() -> new RuntimeException("Table session not found with id: " + tableSessionId + " for tenant: " + tenantId));
+
+        if (tableSession.getSessionStatus() != SessionStatus.OPEN) {
+            throw new RuntimeException("This table session is closed. Orders are no longer viewable.");
+        }
+
+        List<Order> orders = orderRepository.searchOrders(tenantId, null, tableSessionId);
+        return orders.stream()
+                .map(orderMapper::toDetail)
+                .collect(Collectors.toList());
     }
 }
