@@ -92,7 +92,10 @@ public class ProductService {
             products = productRepository.findByTenantIdAndIsDeletedFalse(tenantId);
         }
         return products.stream()
-                .map(productMapper::toDetail)
+                .map(product -> {
+                    List<ProductOptionResponse.Detail> optionDetails = getProductOptionsWithValues(tenantId, product.getId());
+                    return productMapper.toDetail(product, optionDetails);
+                })
                 .collect(Collectors.toList());
     }
 
@@ -163,7 +166,10 @@ public class ProductService {
             products = productRepository.findByTenantIdAndIsDeletedFalse(tenantId);
         }
         return products.stream()
-                .map(productMapper::toDetail)
+                .map(product -> {
+                    List<ProductOptionResponse.Detail> optionDetails = getProductOptionsWithValues(tenantId, product.getId());
+                    return productMapper.toDetail(product, optionDetails);
+                })
                 .collect(Collectors.toList());
     }
 
