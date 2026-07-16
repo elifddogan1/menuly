@@ -23,15 +23,19 @@ defineEmits(['close']);
   background-color: rgba(0, 0, 0, 0.5);
   display: flex;
   align-items: flex-end;
+  justify-content: center;
   z-index: 1000;
+  backdrop-filter: blur(4px);
 }
 .drawer-content {
   width: 100%;
-  max-height: 80vh;
+  max-width: 448px; /* max-w-md equivalent */
+  max-height: 85vh;
   background-color: white;
-  border-top-left-radius: 16px;
-  border-top-right-radius: 16px;
-  padding: 20px;
+  border-top-left-radius: 24px;
+  border-top-right-radius: 24px;
+  padding: 24px 20px;
   overflow-y: auto;
+  box-shadow: 0 -10px 25px -5px rgba(0, 0, 0, 0.1);
 }
 </style>
