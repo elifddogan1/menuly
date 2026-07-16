@@ -1,8 +1,14 @@
 import apiClient from './apiClient';
 
 export default {
-  createPublicOrder(orderData) {
-    return apiClient.post('/public/orders', orderData);
+  createPublicOrder(tenantId, orderData) {
+    return apiClient.post(`/public/tenants/${tenantId}/orders`, orderData);
+  },
+  getPublicOrder(tenantId, orderId) {
+    return apiClient.get(`/public/tenants/${tenantId}/orders/${orderId}`);
+  },
+  getPublicOrdersBySession(tenantId, tableSessionId) {
+    return apiClient.get(`/public/tenants/${tenantId}/orders/session/${tableSessionId}`);
   },
   getOrders() {
     return apiClient.get('/admin/orders');
