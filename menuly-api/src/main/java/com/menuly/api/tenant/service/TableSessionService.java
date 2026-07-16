@@ -1,21 +1,24 @@
 package com.menuly.api.tenant.service;
 
+import java.util.List;
+import java.util.UUID;
+import java.util.stream.Collectors;
+
+import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
+
 import com.menuly.api.security.TenantContextHolder;
 import com.menuly.api.tenant.entity.Table;
 import com.menuly.api.tenant.entity.TableSession;
 import com.menuly.api.tenant.mapper.TableSessionMapper;
 import com.menuly.api.tenant.repository.TableRepository;
 import com.menuly.api.tenant.repository.TableSessionRepository;
+import com.menuly.api.tenant.entity.enums.SessionStatus;
 import com.menuly.api.tenant.v1.dto.TableSessionRequest;
 import com.menuly.api.tenant.v1.dto.TableSessionResponse;
+
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
-import org.springframework.stereotype.Service;
-import org.springframework.transaction.annotation.Transactional;
-
-import java.util.List;
-import java.util.UUID;
-import java.util.stream.Collectors;
 
 @Slf4j
 @Service
@@ -72,10 +75,19 @@ public class TableSessionService {
 
     @Transactional
     public TableSessionResponse.Detail createSession(UUID tenantId, TableSessionRequest.Create request) {
-        log.info("Creating table session for tenantId: {}, tableId: {}", tenantId, request.getTableId());
+        log.info("Creating or retrieving active table session for tenantId: {}, tableId: {}", tenantId, request.getTableId());
 
         Table table = tableRepository.findByIdAndTenantIdAndIsDeletedFalse(request.getTableId(), tenantId)
                 .orElseThrow(() -> new RuntimeException("Table not found with id: " + request.getTableId() + " for tenant: " + tenantId));
+
+        // Check if there is already an active session for this table
+        java.util.Optional<TableSession> activeSession = tableSessionRepository
+                .findByTableIdAndSessionStatusAndIsDeletedFalse(request.getTableId(), SessionStatus.OPEN);
+
+        if (activeSession.isPresent()) {
+            log.info("Found active table session with id: {} for tableId: {}", activeSession.get().getId(), request.getTableId());
+            return tableSessionMapper.toDetail(activeSession.get());
+        }
 
         TableSession session = tableSessionMapper.toEntity(tenantId, table);
         TableSession savedSession = tableSessionRepository.save(session);
