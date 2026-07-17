@@ -1,9 +1,15 @@
 package com.menuly.api.tenant.service;
 
+import java.time.OffsetDateTime;
+import java.time.ZoneOffset;
 import java.util.List;
 import java.util.UUID;
 import java.util.stream.Collectors;
 
+import org.springframework.data.domain.Page;
+import org.springframework.data.domain.PageRequest;
+import org.springframework.data.domain.Pageable;
+import org.springframework.data.domain.Sort;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -33,6 +39,36 @@ public class TableSessionService {
     // ==========================================
     // TENANT ADMIN OPERATIONS (Uses Context)
     // ==========================================
+
+    public Page<TableSessionResponse.Detail> searchSessions(TableSessionRequest.Search search) {
+        UUID tenantId = TenantContextHolder.getTenantId();
+        log.info("Searching table sessions for tenantId (from context): {} with filters", tenantId);
+
+        OffsetDateTime start = search.getStartDate() != null
+                ? search.getStartDate().atStartOfDay().atOffset(ZoneOffset.UTC)
+                : null;
+        OffsetDateTime end = search.getEndDate() != null
+                ? search.getEndDate().plusDays(1).atStartOfDay().atOffset(ZoneOffset.UTC)
+                : null;
+
+        Pageable pageable = PageRequest.of(
+                search.getPage() != null ? search.getPage() : 0,
+                search.getSize() != null ? search.getSize() : 20,
+                Sort.by(Sort.Direction.DESC, "createdAt")
+        );
+
+        Page<TableSession> pageResult = tableSessionRepository.searchSessions(
+                tenantId,
+                search.getSessionStatus(),
+                search.getPaymentStatus(),
+                search.getTableId(),
+                start,
+                end,
+                pageable
+        );
+
+        return pageResult.map(tableSessionMapper::toDetail);
+    }
 
     public List<TableSessionResponse.Detail> getSessionsByTenant() {
         UUID tenantId = TenantContextHolder.getTenantId();

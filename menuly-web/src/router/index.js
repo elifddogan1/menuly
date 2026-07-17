@@ -43,7 +43,7 @@ const routes = [
   // Staff (Şifresiz Dashboards) Rotaları
   {
     path: '/staff',
-    component: () => import('../layouts/CustomerLayout.vue'),
+    component: () => import('../layouts/StaffLayout.vue'),
     children: [
       {
         path: 'waiter',
@@ -59,6 +59,11 @@ const routes = [
         path: 'cashier',
         name: 'CashierDashboard',
         component: () => import('../views/staff/CashierView.vue')
+      },
+      {
+        path: 'history',
+        name: 'StaffHistory',
+        component: () => import('../views/staff/HistoryView.vue')
       }
     ]
   },

@@ -5,6 +5,7 @@ import com.menuly.api.tenant.v1.dto.TableSessionRequest;
 import com.menuly.api.tenant.v1.dto.TableSessionResponse;
 import jakarta.validation.Valid;
 import lombok.RequiredArgsConstructor;
+import org.springframework.data.domain.Page;
 import org.springframework.http.ResponseEntity;
 import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.web.bind.annotation.*;
@@ -19,6 +20,13 @@ import java.util.UUID;
 public class TableSessionController {
 
     private final TableSessionService tableSessionService;
+
+    @GetMapping("/search")
+    public ResponseEntity<Page<TableSessionResponse.Detail>> searchSessions(
+            @ModelAttribute TableSessionRequest.Search search) {
+        Page<TableSessionResponse.Detail> details = tableSessionService.searchSessions(search);
+        return ResponseEntity.ok(details);
+    }
 
     @GetMapping
     public ResponseEntity<List<TableSessionResponse.Detail>> getSessionsByTenant() {

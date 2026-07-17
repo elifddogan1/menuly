@@ -30,6 +30,9 @@ export default {
   getTenantTableSessions() {
     return apiClient.get('/tenant/table-sessions');
   },
+  searchTenantTableSessions(params) {
+    return apiClient.get('/tenant/table-sessions/search', { params });
+  },
   updateTenantTableSessionStatus(sessionId, data) {
     return apiClient.put(`/tenant/table-sessions/${sessionId}/status`, data);
   }
