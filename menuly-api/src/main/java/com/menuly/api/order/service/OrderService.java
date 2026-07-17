@@ -1,5 +1,6 @@
 package com.menuly.api.order.service;
 
+import java.math.BigDecimal;
 import java.util.List;
 import java.util.UUID;
 import java.util.stream.Collectors;
@@ -37,6 +38,19 @@ public class OrderService {
         return orderMapper.toDetail(savedOrder);
     }
 
+    @Transactional
+    public void recalculateTableSessionTotalAmount(TableSession session) {
+        if (session == null) return;
+        List<Order> orders = orderRepository.searchOrders(session.getTenantId(), null, session.getId());
+        BigDecimal total = orders.stream()
+                .filter(o -> o.getStatus() != com.menuly.api.order.entity.enums.OrderStatus.CANCELLED)
+                .map(Order::getTotalAmount)
+                .reduce(BigDecimal.ZERO, BigDecimal::add);
+        session.setTotalAmount(total);
+        tableSessionRepository.save(session);
+        log.info("Recalculated totalAmount for TableSession {}: {}", session.getId(), total);
+    }
+
     // ==========================================
     // TENANT ADMIN OPERATIONS (Uses Context)
     // ==========================================
@@ -53,7 +67,7 @@ public class OrderService {
         UUID tenantId = TenantContextHolder.getTenantId();
         log.info("Fetching orders for tenantId (from context): {} with search criteria", tenantId);
         List<Order> orders;
-        if (search != null) {
+        if (search != null && (search.getStatus() != null || search.getTableSessionId() != null)) {
             orders = orderRepository.searchOrders(tenantId, search.getStatus(), search.getTableSessionId());
         } else {
             orders = orderRepository.findByTenantIdAndIsDeletedFalse(tenantId);
@@ -74,8 +88,12 @@ public class OrderService {
         if (request.getOrderNote() != null) {
             order.setOrderNote(request.getOrderNote());
         }
+        if (request.getCancelReason() != null) {
+            order.setCancelReason(request.getCancelReason());
+        }
 
         Order updatedOrder = orderRepository.save(order);
+        recalculateTableSessionTotalAmount(updatedOrder.getTableSession());
         return orderMapper.toDetail(updatedOrder);
     }
 
@@ -96,6 +114,7 @@ public class OrderService {
             });
         }
         orderRepository.save(order);
+        recalculateTableSessionTotalAmount(order.getTableSession());
     }
 
     // ==========================================

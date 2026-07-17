@@ -28,9 +28,12 @@ public class OrderMapper {
                 .id(order.getId())
                 .tenantId(order.getTenantId())
                 .tableSessionId(order.getTableSession() != null ? order.getTableSession().getId() : null)
+                .tableNo(order.getTableSession() != null && order.getTableSession().getTable() != null 
+                        ? order.getTableSession().getTable().getTableNo() : null)
                 .status(order.getStatus())
                 .totalAmount(order.getTotalAmount())
                 .orderNote(order.getOrderNote())
+                .cancelReason(order.getCancelReason())
                 .orderItems(itemDetails)
                 .createdAt(order.getCreatedAt())
                 .updatedAt(order.getUpdatedAt())

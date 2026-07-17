@@ -20,9 +20,11 @@ public final class OrderResponse {
         private UUID id;
         private UUID tenantId;
         private UUID tableSessionId;
+        private String tableNo;
         private OrderStatus status;
         private BigDecimal totalAmount;
         private String orderNote;
+        private String cancelReason;
         private List<ItemDetail> orderItems;
         private OffsetDateTime createdAt;
         private OffsetDateTime updatedAt;

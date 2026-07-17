@@ -53,6 +53,8 @@ public final class OrderRequest {
         private OrderStatus status;
 
         private String orderNote;
+
+        private String cancelReason;
     }
 
     @Getter

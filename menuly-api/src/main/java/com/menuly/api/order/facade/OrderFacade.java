@@ -105,6 +105,8 @@ public class OrderFacade {
         order.setOrderItems(orderItems);
         order.setTotalAmount(totalAmount);
 
-        return orderService.saveOrder(order);
+        OrderResponse.Detail savedOrderDetail = orderService.saveOrder(order);
+        orderService.recalculateTableSessionTotalAmount(tableSession);
+        return savedOrderDetail;
     }
 }

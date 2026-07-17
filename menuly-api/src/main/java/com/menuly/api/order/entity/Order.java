@@ -52,6 +52,9 @@ public class Order extends TenantBaseEntity {
     @Column(name = "order_note", columnDefinition = "TEXT")
     private String orderNote;
 
+    @Column(name = "cancel_reason", length = 255)
+    private String cancelReason;
+
     @Builder.Default
     @OneToMany(mappedBy = "order", cascade = CascadeType.ALL, orphanRemoval = true)
     private List<OrderItem> orderItems = new ArrayList<>();
