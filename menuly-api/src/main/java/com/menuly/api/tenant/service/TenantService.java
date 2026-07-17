@@ -1,6 +1,7 @@
 package com.menuly.api.tenant.service;
 
 import com.menuly.api.tenant.entity.Tenant;
+import com.menuly.api.tenant.entity.enums.PaymentFlowType;
 import com.menuly.api.tenant.mapper.TenantMapper;
 import com.menuly.api.tenant.repository.TenantRepository;
 import com.menuly.api.tenant.v1.dto.TenantRequest;
@@ -56,6 +57,17 @@ public class TenantService {
         tenant.setPaymentFlowType(request.getPaymentFlowType());
         tenant.setActive(request.getIsActive());
 
+        Tenant updatedTenant = tenantRepository.save(tenant);
+        return tenantMapper.toDetail(updatedTenant);
+    }
+
+    @Transactional
+    public TenantResponse.Detail updateTenantSettings(UUID id, PaymentFlowType paymentFlowType) {
+        log.info("Updating settings for tenant with id: {} to policy: {}", id, paymentFlowType);
+        Tenant tenant = tenantRepository.findByIdAndIsDeletedFalse(id)
+                .orElseThrow(() -> new RuntimeException("Tenant not found with id: " + id));
+
+        tenant.setPaymentFlowType(paymentFlowType);
         Tenant updatedTenant = tenantRepository.save(tenant);
         return tenantMapper.toDetail(updatedTenant);
     }

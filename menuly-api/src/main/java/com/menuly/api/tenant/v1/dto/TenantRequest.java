@@ -35,4 +35,11 @@ public final class TenantRequest {
         @NotNull(message = "Active status cannot be null")
         private Boolean isActive;
     }
+
+    @Getter
+    @Setter
+    public static class UpdateSettings {
+        @NotNull(message = "Payment flow type cannot be null")
+        private PaymentFlowType paymentFlowType;
+    }
 }
