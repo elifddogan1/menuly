@@ -41,5 +41,14 @@ public final class TenantRequest {
     public static class UpdateSettings {
         @NotNull(message = "Payment flow type cannot be null")
         private PaymentFlowType paymentFlowType;
+
+        private String settingsPassword;
+    }
+
+    @Getter
+    @Setter
+    public static class VerifySettingsPassword {
+        @NotBlank(message = "Password cannot be blank")
+        private String password;
     }
 }

@@ -1,0 +1,1 @@
+ALTER TABLE tenants ADD COLUMN settings_password VARCHAR(255) NOT NULL DEFAULT '1234';

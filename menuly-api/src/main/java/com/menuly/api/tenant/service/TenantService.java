@@ -62,14 +62,26 @@ public class TenantService {
     }
 
     @Transactional
-    public TenantResponse.Detail updateTenantSettings(UUID id, PaymentFlowType paymentFlowType) {
+    public TenantResponse.Detail updateTenantSettings(UUID id, PaymentFlowType paymentFlowType, String settingsPassword) {
         log.info("Updating settings for tenant with id: {} to policy: {}", id, paymentFlowType);
         Tenant tenant = tenantRepository.findByIdAndIsDeletedFalse(id)
                 .orElseThrow(() -> new RuntimeException("Tenant not found with id: " + id));
 
         tenant.setPaymentFlowType(paymentFlowType);
+        if (settingsPassword != null && !settingsPassword.trim().isEmpty()) {
+            tenant.setSettingsPassword(settingsPassword.trim());
+        }
         Tenant updatedTenant = tenantRepository.save(tenant);
         return tenantMapper.toDetail(updatedTenant);
+    }
+
+    public void verifySettingsPassword(UUID tenantId, String password) {
+        log.info("Verifying settings password for tenant: {}", tenantId);
+        Tenant tenant = tenantRepository.findByIdAndIsDeletedFalse(tenantId)
+                .orElseThrow(() -> new RuntimeException("Tenant not found with id: " + tenantId));
+        if (!tenant.getSettingsPassword().equals(password)) {
+            throw new RuntimeException("Incorrect settings password");
+        }
     }
 
     @Transactional

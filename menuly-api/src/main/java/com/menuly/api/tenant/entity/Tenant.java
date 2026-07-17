@@ -36,4 +36,8 @@ public class Tenant extends BaseEntity {
     @Column(name = "payment_flow_type", nullable = false, length = 50)
     private PaymentFlowType paymentFlowType;
 
+    @Builder.Default
+    @Column(name = "settings_password", nullable = false)
+    private String settingsPassword = "1234";
+
 }

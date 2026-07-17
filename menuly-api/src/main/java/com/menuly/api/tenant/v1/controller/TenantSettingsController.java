@@ -9,6 +9,7 @@ import lombok.RequiredArgsConstructor;
 import org.springframework.http.ResponseEntity;
 import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.web.bind.annotation.GetMapping;
+import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.PutMapping;
 import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestMapping;
@@ -35,7 +36,16 @@ public class TenantSettingsController {
     public ResponseEntity<TenantResponse.Detail> updateSettings(
             @Valid @RequestBody TenantRequest.UpdateSettings request) {
         UUID tenantId = TenantContextHolder.getTenantId();
-        TenantResponse.Detail detail = tenantService.updateTenantSettings(tenantId, request.getPaymentFlowType());
+        TenantResponse.Detail detail = tenantService.updateTenantSettings(
+                tenantId, request.getPaymentFlowType(), request.getSettingsPassword());
         return ResponseEntity.ok(detail);
+    }
+
+    @PostMapping("/verify")
+    public ResponseEntity<Void> verifySettingsPassword(
+            @Valid @RequestBody TenantRequest.VerifySettingsPassword request) {
+        UUID tenantId = TenantContextHolder.getTenantId();
+        tenantService.verifySettingsPassword(tenantId, request.getPassword());
+        return ResponseEntity.ok().build();
     }
 }
