@@ -3,6 +3,14 @@ import { ref, onMounted } from 'vue';
 import { useRoute, useRouter } from 'vue-router';
 import { useTableSession } from '../../composables/useTableSession';
 import tenantService from '../../api/tenantService';
+import { 
+  ScanLine, 
+  MapPin, 
+  ArrowRight, 
+  AlertTriangle, 
+  RefreshCw,
+  Utensils
+} from 'lucide-vue-next';
 
 const route = useRoute();
 const router = useRouter();
@@ -18,7 +26,7 @@ const startingSession = ref(false);
 
 onMounted(async () => {
   if (!tenantId || !qrHash) {
-    error.value = 'Geçersiz QR kod veya eksik parametreler.';
+    error.value = 'Geçersiz QR kod veya eksik parametreler. Lütfen doğru bir karekod okuttuğunuzdan emin olun.';
     loading.value = false;
     return;
   }
@@ -28,7 +36,7 @@ onMounted(async () => {
     tableInfo.value = response.data;
   } catch (err) {
     console.error('Masa bilgisi alınamadı:', err);
-    error.value = 'Masa bilgisi doğrulanamadı. Lütfen QR kodu tekrar taratın.';
+    error.value = 'Masa bilgisi doğrulanamadı. Lütfen masanızdaki QR kodu tekrar taratın.';
   } finally {
     loading.value = false;
   }
@@ -50,7 +58,7 @@ const handleEnterMenu = async () => {
     router.push(`/menu/${tenantId}/catalog`);
   } catch (err) {
     console.error('Oturum başlatılamadı:', err);
-    alert('Oturum başlatılamadı, lütfen tekrar deneyin.');
+    alert('Oturum başlatılamadı, lütfen personelden destek isteyin veya tekrar deneyin.');
   } finally {
     startingSession.value = false;
   }
@@ -58,73 +66,107 @@ const handleEnterMenu = async () => {
 </script>
 
 <template>
-  <div class="max-w-md mx-auto min-h-screen bg-[#F9FAFB] font-sans text-gray-900 relative shadow-2xl overflow-hidden flex flex-col justify-between p-6">
-    <!-- Abstract background details -->
-    <div class="absolute -top-40 -right-40 w-96 h-96 bg-red-800/5 rounded-full blur-3xl"></div>
-    <div class="absolute -bottom-40 -left-40 w-96 h-96 bg-red-950/10 rounded-full blur-3xl"></div>
+  <div class="max-w-md mx-auto min-h-screen bg-slate-50 font-sans text-slate-900 relative shadow-2xl overflow-hidden flex flex-col justify-between p-6">
+    
+    <!-- Dekoratif Arka Plan (Soft Premium Blur) -->
+    <div class="absolute -top-32 -right-32 w-80 h-80 bg-slate-200/50 rounded-full blur-3xl pointer-events-none"></div>
+    <div class="absolute -bottom-32 -left-32 w-80 h-80 bg-slate-300/30 rounded-full blur-3xl pointer-events-none"></div>
 
-    <div class="flex-1 flex flex-col justify-center items-center z-10 py-10">
-      <div v-if="loading" class="flex flex-col items-center justify-center py-10">
-        <div class="w-12 h-12 border-4 border-slate-200 border-t-[#991B1B] rounded-full animate-spin mb-6"></div>
-        <p class="text-slate-500 font-medium animate-pulse">Masa bilgileri doğrulanıyor...</p>
+    <div class="flex-1 flex flex-col justify-center items-center z-10 py-10 w-full animate-fade-in">
+      
+      <!-- 1. Yükleme Ekranı -->
+      <div v-if="loading" class="flex flex-col items-center justify-center py-10 text-center w-full">
+        <div class="relative w-24 h-24 mb-8 flex items-center justify-center">
+          <div class="absolute inset-0 border-4 border-slate-100 rounded-full"></div>
+          <div class="absolute inset-0 border-4 border-slate-900 rounded-full border-t-transparent animate-spin"></div>
+          <ScanLine class="w-8 h-8 text-slate-400 animate-pulse" />
+        </div>
+        <h2 class="text-xl font-black text-slate-900 tracking-tight">Masa Doğrulanıyor</h2>
+        <p class="text-slate-500 font-medium text-sm mt-2">Lütfen kısa bir süre bekleyin...</p>
       </div>
 
+      <!-- 2. Hata Ekranı -->
       <div v-else-if="error" class="flex flex-col items-center justify-center py-6 w-full text-center">
-        <div class="w-16 h-16 bg-red-50 text-[#991B1B] rounded-full flex items-center justify-center text-3xl mb-4 shadow-sm">⚠️</div>
-        <h3 class="text-xl font-bold text-slate-900 mb-2">Hata Oluştu</h3>
-        <p class="text-slate-500 text-sm leading-relaxed mb-6">{{ error }}</p>
+        <div class="w-20 h-20 bg-white border border-rose-100 text-rose-500 rounded-[2rem] flex items-center justify-center mb-6 shadow-sm shadow-rose-100/50">
+          <AlertTriangle class="w-10 h-10" />
+        </div>
+        <h3 class="text-2xl font-black text-slate-900 tracking-tight mb-3">Bağlantı Hatası</h3>
+        <p class="text-slate-500 text-sm leading-relaxed mb-8 max-w-[280px]">{{ error }}</p>
+        
         <button 
           @click="window.location.reload()" 
-          class="px-5 py-2.5 bg-red-50 text-[#991B1B] hover:bg-red-100 rounded-xl text-sm font-semibold transition"
+          class="w-full px-6 py-4 bg-white border border-slate-200 hover:bg-slate-50 hover:border-slate-300 text-slate-700 rounded-2xl text-sm font-bold transition-all shadow-sm flex items-center justify-center gap-2 active:scale-95"
         >
+          <RefreshCw class="w-4 h-4" />
           Tekrar Dene
         </button>
       </div>
 
+      <!-- 3. Başarılı Ekran (Masa Bulundu) -->
       <div v-else class="flex flex-col items-center w-full text-center">
-        <!-- Logo Area -->
-        <div class="mb-10">
-          <div 
-            v-motion
-            :initial="{ scale: 0.8, rotate: -10 }"
-            :enter="{ scale: 1, rotate: 0, transition: { delay: 200, type: 'spring', stiffness: 200 } }"
-            class="w-20 h-20 bg-gradient-to-tr from-[#991B1B] to-[#7F1D1D] rounded-2xl inline-flex items-center justify-center text-white text-4xl font-extrabold shadow-lg shadow-red-900/20 mb-4"
-          >
+        
+        <!-- Marka Logosu -->
+        <div class="mb-12">
+          <div class="w-24 h-24 bg-slate-900 mx-auto rounded-[2rem] flex items-center justify-center text-white text-5xl font-black shadow-xl shadow-slate-900/20 mb-6">
             M
           </div>
-          <h1 class="text-3xl font-extrabold tracking-tight text-gray-900">Menuly</h1>
-          <p class="text-gray-400 text-sm mt-1.5 font-medium">Dijital QR Sipariş Sistemi</p>
+          <h1 class="text-3xl font-black tracking-tight text-slate-900">Menuly</h1>
+          <p class="text-slate-500 text-sm mt-2 font-medium">Dijital QR Sipariş Sistemi</p>
         </div>
 
-        <!-- Table Badge Area -->
-        <div 
-          v-motion
-          :initial="{ opacity: 0, scale: 0.95 }"
-          :enter="{ opacity: 1, scale: 1, transition: { delay: 400 } }"
-          class="w-full mb-10 bg-white border border-gray-100/80 rounded-2xl p-6 shadow-sm"
-        >
-          <div class="text-2xl font-black text-[#991B1B] tracking-wider mb-2">MASA {{ tableInfo.tableNo }}</div>
-          <p class="text-gray-500 text-sm leading-relaxed font-medium">Dijital menümüzü incelemek ve kolayca sipariş vermek için hazırsınız.</p>
+        <!-- Masa Bilgi Kartı -->
+        <div class="w-full mb-10 bg-white border border-slate-200 rounded-3xl p-8 shadow-sm relative overflow-hidden group">
+          <!-- Dekoratif Kart İçi Parıltı -->
+          <div class="absolute -right-10 -top-10 w-32 h-32 bg-slate-50 rounded-full blur-2xl"></div>
+          
+          <div class="relative z-10 flex flex-col items-center">
+            <div class="w-14 h-14 bg-slate-50 border border-slate-100 text-slate-700 rounded-2xl flex items-center justify-center mb-5">
+              <MapPin class="w-6 h-6" />
+            </div>
+            
+            <div class="text-[10px] font-black text-slate-400 uppercase tracking-widest mb-1.5">Konum Doğrulandı</div>
+            <div class="text-4xl font-black text-slate-900 tracking-tight mb-4">Masa {{ tableInfo.tableNo }}</div>
+            
+            <p class="text-slate-500 text-sm leading-relaxed font-medium px-2">
+              Dijital menümüzü incelemek ve kolayca sipariş vermek için hazırsınız.
+            </p>
+          </div>
         </div>
 
-        <!-- Button -->
+        <!-- Yönlendirme Butonu -->
         <button 
           @click="handleEnterMenu" 
           :disabled="startingSession"
-          v-motion
-          :hovered="{ scale: 1.02 }"
-          :tapped="{ scale: 0.98 }"
-          class="w-full flex items-center justify-center py-4 bg-[#991B1B] hover:bg-[#7F1D1D] disabled:opacity-50 text-white font-bold text-base rounded-full shadow-lg shadow-red-900/30 transition-all duration-200 cursor-pointer"
+          class="w-full flex items-center justify-center py-4 sm:py-5 bg-slate-900 hover:bg-slate-800 disabled:opacity-70 disabled:hover:bg-slate-900 text-white font-bold text-base rounded-2xl shadow-lg shadow-slate-900/20 transition-all duration-300 cursor-pointer active:scale-95 group"
         >
-          <span v-if="startingSession" class="w-5 h-5 border-2 border-white/20 border-t-white rounded-full animate-spin mr-2"></span>
-          {{ startingSession ? 'Bağlanıyor...' : 'Menüyü Gör' }}
+          <template v-if="startingSession">
+            <span class="w-5 h-5 border-2 border-white/20 border-t-white rounded-full animate-spin mr-3"></span>
+            Bağlanıyor...
+          </template>
+          <template v-else>
+            <Utensils class="w-5 h-5 mr-2" />
+            Menüyü Görüntüle
+            <ArrowRight class="w-5 h-5 ml-2 group-hover:translate-x-1 transition-transform" />
+          </template>
         </button>
       </div>
     </div>
     
-    <!-- Footer / Branding inside the mobile frame -->
-    <div class="text-center py-2 text-xs text-gray-300 z-10 font-medium">
-      Powered by Menuly
+    <!-- Footer Logo / Branding -->
+    <div class="text-center py-4 text-[11px] font-bold text-slate-400 z-10 tracking-widest uppercase flex justify-center items-center gap-1.5">
+      Powered by <span class="text-slate-900">Menuly</span>
     </div>
   </div>
 </template>
+
+<style scoped>
+/* Sayfa Yükleme / Giriş Animasyonu */
+.animate-fade-in {
+  animation: fadeIn 0.6s cubic-bezier(0.16, 1, 0.3, 1) forwards;
+}
+
+@keyframes fadeIn {
+  from { opacity: 0; transform: translateY(10px) scale(0.98); }
+  to { opacity: 1; transform: translateY(0) scale(1); }
+}
+</style>

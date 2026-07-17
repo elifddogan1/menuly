@@ -1,5 +1,5 @@
 <script setup>
-import { ref, onMounted, computed, watch, nextTick } from 'vue';
+import { ref, onMounted, computed, nextTick } from 'vue';
 import { useRoute, useRouter } from 'vue-router';
 import { useCart } from '../../composables/useCart';
 import catalogService from '../../api/catalogService';
@@ -7,6 +7,19 @@ import orderService from '../../api/orderService';
 import tenantService from '../../api/tenantService';
 import BaseDrawer from '../../components/base/BaseDrawer.vue';
 import ProductOptionsModal from '../../components/shared/ProductOptionsModal.vue';
+import { 
+  ShoppingBag, 
+  ChevronLeft, 
+  Utensils, 
+  Plus, 
+  Minus, 
+  CreditCard, 
+  Image as ImageIcon,
+  History,
+  X,
+  MapPin,
+  Info
+} from 'lucide-vue-next';
 
 const route = useRoute();
 const router = useRouter();
@@ -75,10 +88,20 @@ onMounted(async () => {
   }
 });
 
+// Yatay navigasyonu yumuşakça kaydıran fonksiyon
+const scrollNavToItem = (id) => {
+  const navItem = document.getElementById(`nav-item-${id}`);
+  const navContainer = document.getElementById('category-nav-container');
+  if (navItem && navContainer) {
+    const scrollLeft = navItem.offsetLeft - (navContainer.clientWidth / 2) + (navItem.clientWidth / 2);
+    navContainer.scrollTo({ left: scrollLeft, behavior: 'smooth' });
+  }
+};
+
 const setupScrollspy = () => {
   const options = {
     root: null,
-    rootMargin: '-120px 0px -70% 0px',
+    rootMargin: '-180px 0px -60% 0px',
     threshold: 0
   };
 
@@ -89,11 +112,7 @@ const setupScrollspy = () => {
       if (entry.isIntersecting) {
         const id = entry.target.dataset.categoryId;
         activeCategoryId.value = id;
-        
-        const navItem = document.getElementById(`nav-item-${id}`);
-        if (navItem) {
-          navItem.scrollIntoView({ behavior: 'smooth', block: 'nearest', inline: 'center' });
-        }
+        scrollNavToItem(id);
       }
     });
   }, options);
@@ -109,27 +128,28 @@ const scrollToCategory = (categoryId) => {
   activeCategoryId.value = categoryId;
   
   const el = document.getElementById(`category-section-${categoryId}`);
-  if (el) {
-    const offset = 140; 
+  const headerEl = document.getElementById('main-sticky-header');
+  
+  if (el && headerEl) {
+    // Sabit üst barın o anki yüksekliğini DİNAMİK olarak alıyoruz (Ekran küçülüp büyüse de sorun çıkarmaz)
+    const headerHeight = headerEl.offsetHeight; 
+    const offset = headerHeight + 16; // Header yüksekliği + 16px ekstra nefes alma boşluğu
+    
     const bodyRect = document.body.getBoundingClientRect().top;
     const elementRect = el.getBoundingClientRect().top;
-    const elementPosition = elementRect - bodyRect;
-    const offsetPosition = elementPosition - offset;
+    const offsetPosition = (elementRect - bodyRect) - offset;
 
     window.scrollTo({
       top: offsetPosition,
       behavior: 'smooth'
     });
 
-    const navItem = document.getElementById(`nav-item-${categoryId}`);
-    if (navItem) {
-      navItem.scrollIntoView({ behavior: 'smooth', block: 'nearest', inline: 'center' });
-    }
+    scrollNavToItem(categoryId);
   }
 
   setTimeout(() => {
     isManualScrolling.value = false;
-  }, 1000);
+  }, 800);
 };
 
 const openProductDetails = (product) => {
@@ -151,7 +171,6 @@ const handleOrderNow = async () => {
 
   if (cart.value.length === 0) return;
 
-  // Check payment policy
   if (tenantInfo.value?.paymentFlowType === 'PRE_PAYMENT' && !paymentSuccess.value) {
     cartDrawerVisible.value = false;
     paymentModalVisible.value = true;
@@ -175,13 +194,11 @@ const handleOrderNow = async () => {
     const response = await orderService.createPublicOrder(tenantId, payload);
     const createdOrder = response.data;
     
-    // Sepeti temizle
     clearCart();
     orderNote.value = '';
     cartDrawerVisible.value = false;
     paymentSuccess.value = false;
 
-    // Sipariş takip ekranına yönlendir
     router.push(`/menu/${tenantId}/orders/${createdOrder.id}`);
   } catch (err) {
     console.error('Sipariş oluşturulamadı:', err);
@@ -207,110 +224,142 @@ const handleMockPayment = async () => {
 };
 
 const cartCount = computed(() => cart.value.reduce((sum, item) => sum + item.quantity, 0));
+
+const formatCurrency = (val) => {
+  return new Intl.NumberFormat('tr-TR', { style: 'currency', currency: 'TRY' }).format(val);
+};
 </script>
 
 <template>
-  <div class="max-w-md mx-auto min-h-screen bg-[#F9FAFB] font-sans text-gray-900 pb-28 relative shadow-2xl">
+  <!-- Responsive Kapsayıcı: Sınırlamalar kaldırıldı, tam genişlik (w-full) sağlandı -->
+  <div class="w-full min-h-screen bg-slate-50 font-sans text-slate-900 pb-28 relative">
     
-    <header class="sticky top-0 bg-white/80 backdrop-blur-md z-40 px-5 py-5 flex justify-between items-center rounded-b-3xl shadow-[0_4px_30px_rgba(0,0,0,0.03)]">
-      <div>
-        <p class="text-sm text-gray-500 font-medium">Hoş Geldiniz</p>
-        <h1 class="text-xl font-bold text-gray-900 tracking-tight">{{ tenantInfo?.name || 'Menuly Restaurant' }}</h1>
-        <div class="flex items-center gap-1 text-[#991B1B] font-semibold text-sm mt-1">
-          <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M3 12l2-2m0 0l7-7 7 7M5 10v10a1 1 0 001 1h3m10-11l2 2m-2-2v10a1 1 0 01-1 1h-3m-6 0a1 1 0 001-1v-4a1 1 0 011-1h2a1 1 0 011 1v4a1 1 0 001 1m-6 0h6"></path></svg>
-          Masa {{ tableNo }}
-        </div>
-      </div>
-      <button @click="router.push(`/menu/${tenantId}/orders`)" class="flex items-center gap-1.5 px-3.5 py-2.5 rounded-full bg-red-50 text-[#991B1B] hover:bg-red-100 transition-colors font-bold text-xs shadow-sm">
-        <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-          <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 5H7a2 2 0 00-2 2v12a2 2 0 002 2h10a2 2 0 002-2V7a2 2 0 00-2-2h-2M9 5a2 2 0 002 2h2a2 2 0 002-2M9 5a2 2 0 012-2h2a2 2 0 012 2m-3 7h3m-3 4h3m-6-4h.01M9 16h.01" />
-        </svg>
-        Siparişlerim
-      </button>
-    </header>
+    <!-- DİNAMİK YÜKSEKLİKLİ SABİT ÜST BAR (Tüm Ekranlarda Ortalanır) -->
+    <div id="main-sticky-header" class="sticky top-0 z-40 w-full bg-white/95 backdrop-blur-xl border-b border-slate-200/60 shadow-[0_4px_20px_rgba(0,0,0,0.02)]">
+      <div class="max-w-7xl mx-auto">
+        <!-- Restoran Bilgisi -->
+        <header class="px-4 sm:px-6 lg:px-8 pt-5 pb-2.5 flex justify-between items-center">
+          <div>
+            <p class="text-[11px] text-slate-500 font-bold uppercase tracking-wider mb-0.5">Hoş Geldiniz</p>
+            <h1 class="text-xl md:text-2xl font-black text-slate-900 tracking-tight">{{ tenantInfo?.name || 'Menuly Restaurant' }}</h1>
+            <div class="flex items-center gap-1.5 text-slate-700 font-semibold text-xs mt-1 bg-slate-100 w-max px-2.5 py-1 rounded-lg border border-slate-200/40">
+              <MapPin class="w-3.5 h-3.5 text-slate-500" />
+              Masa {{ tableNo }}
+            </div>
+          </div>
+          <button 
+            @click="router.push(`/menu/${tenantId}/orders`)" 
+            class="flex flex-col items-center justify-center w-11 h-11 md:w-12 md:h-12 rounded-2xl bg-white text-slate-600 hover:bg-slate-50 transition-colors shadow-[0_2px_10px_rgba(0,0,0,0.04)] border border-slate-200 active:scale-95 cursor-pointer"
+          >
+            <History class="w-5 h-5" />
+          </button>
+        </header>
 
-    <nav class="sticky top-[90px] z-30 py-3 bg-[#F9FAFB]/90 backdrop-blur-sm">
-      <div class="flex overflow-x-auto gap-3 px-5 scrollbar-hide snap-x">
-        <button
-          v-for="cat in categories"
-          :key="cat.id"
-          :id="`nav-item-${cat.id}`"
-          @click="scrollToCategory(cat.id)"
-          class="snap-start flex-shrink-0 px-5 py-2.5 rounded-full text-sm font-semibold transition-all duration-300 flex items-center gap-2"
-          :class="activeCategoryId === cat.id ? 'bg-[#991B1B] text-white shadow-lg shadow-red-800/30' : 'bg-white text-gray-600 border border-gray-100 shadow-sm'"
-        >
-          <span>{{ cat.name }}</span>
-        </button>
+        <!-- Kategori Navigasyonu -->
+        <nav class="py-2.5 relative">
+          <div 
+            id="category-nav-container"
+            class="flex overflow-x-auto gap-2 px-4 sm:px-6 lg:px-8 scrollbar-hide snap-x items-center"
+          >
+            <button
+              v-for="cat in categories"
+              :key="cat.id"
+              :id="`nav-item-${cat.id}`"
+              @click="scrollToCategory(cat.id)"
+              class="snap-start flex-shrink-0 px-4 md:px-5 py-2 md:py-2.5 rounded-xl text-[14px] md:text-[15px] font-semibold transition-all duration-300 cursor-pointer whitespace-nowrap"
+              :class="activeCategoryId === cat.id 
+                ? 'bg-slate-900 text-white shadow-md shadow-slate-900/20' 
+                : 'bg-transparent text-slate-500 hover:text-slate-900 hover:bg-slate-100'"
+            >
+              {{ cat.name }}
+            </button>
+            <div class="w-4 sm:w-6 lg:w-8 flex-shrink-0"></div>
+          </div>
+        </nav>
       </div>
-    </nav>
+    </div>
 
-    <div class="px-5 mt-4">
-      <div v-if="loading" class="flex flex-col items-center justify-center py-20 text-gray-400">
-        <div class="w-10 h-10 border-4 border-red-100 border-t-[#991B1B] rounded-full animate-spin mb-4"></div>
-        <p class="font-medium">Menü yükleniyor...</p>
+    <!-- Menü İçeriği - Responsive Izgara (Grid) Sistemi -->
+    <main class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 mt-5 md:mt-8">
+      <div v-if="loading" class="flex flex-col items-center justify-center py-32 text-slate-400">
+        <div class="w-10 h-10 border-3 border-slate-200 border-t-slate-900 rounded-full animate-spin mb-4"></div>
+        <p class="font-semibold text-sm">Menü hazırlanıyor...</p>
       </div>
 
-      <div v-else-if="error" class="text-center py-20 text-red-500 font-medium">
-        <p>{{ error }}</p>
+      <div v-else-if="error" class="flex flex-col items-center justify-center py-32 text-center">
+        <Info class="w-12 h-12 text-rose-300 mb-3" />
+        <p class="text-rose-500 font-medium text-sm">{{ error }}</p>
       </div>
 
-      <div v-else>
+      <div v-else class="space-y-10 md:space-y-14">
         <section
           v-for="cat in categories"
           :key="cat.id"
           :id="`category-section-${cat.id}`"
           :data-category-id="cat.id"
-          class="mb-8"
         >
-          <h2 class="text-lg font-bold text-gray-900 mb-4 px-1">{{ cat.name }}</h2>
-          <div class="grid grid-cols-2 gap-4">
-            
-            <div
+          <h2 class="text-lg md:text-2xl font-black text-slate-900 mb-4 md:mb-6 px-1 tracking-tight">{{ cat.name }}</h2>
+          
+          <!-- Responsive Ürün Grid'i -->
+          <!-- Mobil: 2 kolon, Tablet: 3-4 kolon, Laptop: 5 kolon, Geniş Ekran: 6 kolon -->
+          <div class="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-5 xl:grid-cols-6 gap-3 sm:gap-4 md:gap-5">
+            <button
               v-for="product in groupedProducts[cat.id]"
               :key="product.id"
               @click="openProductDetails(product)"
-              class="bg-white rounded-[1.25rem] p-3 flex flex-col shadow-[0_4px_20px_rgba(0,0,0,0.04)] border border-gray-50 cursor-pointer transition-transform active:scale-95"
+              class="bg-white rounded-[1.5rem] p-3 md:p-4 flex flex-col h-[260px] md:h-[280px] shadow-[0_2px_15px_rgba(0,0,0,0.03)] border border-slate-100 transition-all hover:shadow-xl active:scale-[0.98] cursor-pointer relative overflow-hidden group text-left w-full"
             >
-              <div class="w-full aspect-square rounded-2xl overflow-hidden bg-gray-100 mb-3 relative">
-                <img v-if="product.imageUrl" :src="product.imageUrl" class="w-full h-full object-cover" />
-                <div v-else class="w-full h-full flex items-center justify-center text-4xl">🍔</div>
+              <div class="w-full h-32 md:h-36 rounded-xl overflow-hidden bg-slate-50 shrink-0 relative mb-3">
+                <img 
+                  v-if="product.imageUrl" 
+                  :src="product.imageUrl" 
+                  class="w-full h-full object-cover transition-transform duration-500 group-hover:scale-105" 
+                  alt="Product Image"
+                />
+                <div v-else class="w-full h-full flex items-center justify-center text-slate-300 bg-slate-100">
+                  <ImageIcon class="w-8 h-8 opacity-50" />
+                </div>
               </div>
               
-              <div class="flex flex-col flex-1">
-                <h3 class="text-[15px] font-bold text-gray-900 leading-tight mb-1">{{ product.name }}</h3>
-                <p class="text-xs text-gray-400 line-clamp-2 mb-2">{{ product.description || 'Lezzetli ve taze malzemeler...' }}</p>
+              <div class="flex flex-col flex-1 min-w-0 w-full">
+                <h3 class="text-sm md:text-base font-bold text-slate-800 leading-snug line-clamp-2 min-w-0">{{ product.name }}</h3>
+                <p class="text-[11px] md:text-[12px] text-slate-500 line-clamp-2 mt-1 leading-relaxed">{{ product.description }}</p>
                 
-                <div class="mt-auto flex justify-between items-center">
-                  <span class="text-[#991B1B] font-bold text-sm">₺{{ product.price }}</span>
-                  <div class="w-6 h-6 rounded-full bg-[#991B1B] text-white flex items-center justify-center shadow-md shadow-red-800/40">
-                    <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 4v16m8-8H4"></path></svg>
+                <div class="mt-auto flex justify-between items-center pt-2">
+                  <span class="text-slate-900 font-black text-sm md:text-base tracking-tight">{{ formatCurrency(product.price) }}</span>
+                  <div class="w-8 h-8 md:w-9 md:h-9 rounded-full bg-slate-900 text-white flex items-center justify-center shadow-md shadow-slate-900/20 group-hover:bg-slate-800 transition-colors shrink-0">
+                    <Plus class="w-4 h-4 md:w-5 md:h-5" />
                   </div>
                 </div>
               </div>
-            </div>
+            </button>
             
-            <div v-if="!groupedProducts[cat.id] || groupedProducts[cat.id].length === 0" class="col-span-2 text-center text-gray-400 text-sm py-4">
+            <div v-if="!groupedProducts[cat.id] || groupedProducts[cat.id].length === 0" class="col-span-full text-center text-slate-400 text-sm font-medium py-10 border border-dashed border-slate-200 rounded-2xl w-full">
               Bu kategoride ürün bulunmuyor.
             </div>
           </div>
         </section>
       </div>
-    </div>
+    </main>
 
-    <!-- Sepet Alt Barı -->
-    <div v-if="cartCount > 0" class="fixed bottom-6 left-1/2 -translate-x-1/2 w-[90%] max-w-[400px] z-50">
-      <button @click="cartDrawerVisible = true" class="w-full bg-[#991B1B] text-white rounded-full p-4 flex items-center justify-between shadow-xl shadow-red-800/30 transition-transform active:scale-[0.98]">
-        <div class="flex items-center gap-3">
-          <div class="w-8 h-8 bg-white/20 rounded-full flex items-center justify-center font-bold text-sm">
+    <!-- Yüzen Sepet Butonu (Responsive Konumlandırma) -->
+    <!-- Mobilde altta ortalanmış, Masaüstünde sağ alt köşede yüzer halde -->
+    <div v-if="cartCount > 0" class="fixed bottom-6 left-4 right-4 sm:left-auto sm:right-6 lg:right-10 z-40 animate-slide-up pointer-events-none">
+      <button 
+        @click="cartDrawerVisible = true" 
+        class="w-full sm:w-[360px] md:w-[400px] pointer-events-auto bg-slate-900 text-white rounded-2xl p-4 md:p-5 flex items-center justify-between shadow-[0_10px_40px_rgba(15,23,42,0.4)] transition-transform hover:bg-slate-800 active:scale-[0.98] cursor-pointer"
+      >
+        <div class="flex items-center gap-3 md:gap-4">
+          <div class="w-10 h-10 md:w-11 md:h-11 bg-white/20 rounded-xl flex items-center justify-center font-black text-base md:text-lg shadow-inner">
             {{ cartCount }}
           </div>
-          <span class="font-semibold">Sepeti Gör</span>
+          <span class="font-bold text-sm md:text-base tracking-wide">Sepeti Görüntüle</span>
         </div>
-        <span class="font-bold">₺{{ cartTotal }}</span>
+        <span class="font-black text-lg md:text-xl">{{ formatCurrency(cartTotal) }}</span>
       </button>
     </div>
 
-    <!-- Ürün Detay Drawer'ı -->
+    <!-- Product Options Modal -->
     <ProductOptionsModal
       :visible="productDrawerVisible"
       :product="selectedProduct"
@@ -319,155 +368,168 @@ const cartCount = computed(() => cart.value.reduce((sum, item) => sum + item.qua
       @confirm="handleAddToCart"
     />
 
-    <!-- Sepet Detay Drawer'ı -->
+    <!-- Cart Drawer -->
     <BaseDrawer :visible="cartDrawerVisible" @close="cartDrawerVisible = false">
-      <div class="text-gray-900 flex flex-col h-full">
-        <div class="flex justify-between items-center mb-6">
-          <button @click="cartDrawerVisible = false" class="w-10 h-10 flex items-center justify-center rounded-full bg-gray-50 text-gray-500 border border-gray-100">
-            <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 19l-7-7 7-7"></path></svg>
+      <div class="text-slate-900 flex flex-col h-[85vh] max-w-lg mx-auto w-full">
+        <div class="flex justify-between items-center mb-6 px-1">
+          <button @click="cartDrawerVisible = false" class="w-10 h-10 flex items-center justify-center rounded-full bg-slate-100 text-slate-600 hover:bg-slate-200 transition-colors cursor-pointer">
+            <ChevronLeft class="w-5 h-5" />
           </button>
           <div class="text-center">
-            <h2 class="text-lg font-bold">Sipariş Özeti</h2>
-            <p class="text-xs text-[#991B1B] font-medium">Masa {{ tableNo }}</p>
+            <h2 class="text-lg md:text-xl font-black tracking-tight">Sipariş Özeti</h2>
+            <p class="text-xs md:text-sm text-slate-500 font-bold">Masa {{ tableNo }}</p>
           </div>
           <div class="w-10"></div> 
         </div>
 
-        <div v-if="cart.length === 0" class="flex flex-col items-center justify-center py-20 text-gray-400">
-          <svg class="w-16 h-16 mb-4 text-gray-200" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M3 3h2l.4 2M7 13h10l4-8H5.4M7 13L5.4 5M7 13l-2.293 2.293c-.63.63-.184 1.707.707 1.707H17m0 0a2 2 0 100 4 2 2 0 000-4zm-8 2a2 2 0 11-4 0 2 2 0 014 0z"></path></svg>
-          <p>Sepetiniz şu an boş.</p>
+        <div v-if="cart.length === 0" class="flex flex-col items-center justify-center py-24 text-slate-400">
+          <ShoppingBag class="w-20 h-20 md:w-24 md:h-24 mb-4 text-slate-200" />
+          <p class="font-semibold text-sm md:text-base">Sepetiniz şu an boş.</p>
         </div>
 
-        <div v-else class="flex-1 overflow-y-auto pb-24">
-          <div class="space-y-4 mb-8">
-            <div v-for="(item, index) in cart" :key="index" class="flex gap-4 items-center">
-              <div class="flex-1">
-                <h4 class="font-bold text-[15px] text-gray-900">{{ item.name }}</h4>
-                <div v-if="item.choices.length > 0" class="text-xs text-gray-500 mt-1">
+        <div v-else class="flex-1 overflow-y-auto pb-6 scrollbar-hide px-1">
+          <div class="space-y-3 mb-6">
+            <div 
+              v-for="(item, index) in cart" 
+              :key="index" 
+              class="flex gap-4 items-center p-4 bg-white border border-slate-100 shadow-sm rounded-2xl"
+            >
+              <div class="flex-1 min-w-0">
+                <h4 class="font-bold text-[14px] md:text-[15px] text-slate-900 leading-tight truncate">{{ item.name }}</h4>
+                <div v-if="item.choices.length > 0" class="text-[11px] md:text-[12px] font-medium text-slate-500 mt-1 line-clamp-2 leading-relaxed">
                   <span v-for="(choice, cIdx) in item.choices" :key="cIdx">
                     {{ choice.valueName }}<span v-if="cIdx < item.choices.length - 1">, </span>
                   </span>
                 </div>
-                <div class="text-[#991B1B] font-bold text-sm mt-1">₺{{ item.totalPrice }}</div>
+                <div class="text-slate-900 font-black text-sm md:text-base mt-1.5">{{ formatCurrency(item.totalPrice) }}</div>
               </div>
               
-              <div class="flex items-center gap-3 bg-gray-50 rounded-full px-2 py-1 border border-gray-100">
-                <button @click="updateQuantity(index, item.quantity - 1)" class="w-7 h-7 flex items-center justify-center rounded-full bg-white text-[#991B1B] font-bold shadow-sm">-</button>
-                <span class="text-sm font-bold w-4 text-center">{{ item.quantity }}</span>
-                <button @click="updateQuantity(index, item.quantity + 1)" class="w-7 h-7 flex items-center justify-center rounded-full bg-[#991B1B] text-white font-bold shadow-sm">+</button>
+              <div class="flex items-center gap-3 bg-slate-50 rounded-full p-1 border border-slate-200 shrink-0">
+                <button @click="updateQuantity(index, item.quantity - 1)" class="w-8 h-8 md:w-9 md:h-9 flex items-center justify-center rounded-full bg-white text-slate-700 shadow-sm font-bold active:scale-95 cursor-pointer">
+                  <Minus class="w-4 h-4" />
+                </button>
+                <span class="text-sm md:text-base font-black w-5 text-center">{{ item.quantity }}</span>
+                <button @click="updateQuantity(index, item.quantity + 1)" class="w-8 h-8 md:w-9 md:h-9 flex items-center justify-center rounded-full bg-slate-900 text-white shadow-sm font-bold active:scale-95 cursor-pointer">
+                  <Plus class="w-4 h-4" />
+                </button>
               </div>
             </div>
           </div>
 
-          <!-- Sipariş Notu Ekleme -->
-          <div class="mb-6">
-            <h4 class="font-bold text-[15px] mb-3">Sipariş Notu</h4>
-            <div class="flex items-center border border-gray-200 rounded-xl p-1 focus-within:border-[#991B1B] transition-colors">
-              <input type="text" v-model="orderNote" placeholder="Mutfak için bir not yazın (örn: Acısız olsun)..." class="flex-1 bg-transparent px-3 py-2 text-sm outline-none" />
-            </div>
+          <div class="mb-6 px-1">
+            <h4 class="font-bold text-sm md:text-base text-slate-800 mb-2 flex items-center gap-1.5">
+              <Utensils class="w-4 h-4 md:w-5 md:h-5 text-slate-400" /> Sipariş Notu
+            </h4>
+            <textarea 
+              v-model="orderNote" 
+              rows="2"
+              placeholder="Mutfak için bir not yazın (örn: Acısız olsun)..." 
+              class="w-full bg-slate-50 border border-slate-200 rounded-xl px-4 py-3 text-sm md:text-base font-medium outline-none focus:border-slate-800 focus:bg-white transition-all resize-none placeholder:text-slate-400"
+            ></textarea>
           </div>
 
-          <div class="space-y-3 border-t border-gray-100 pt-6">
-            <div class="flex justify-between text-sm text-gray-500">
+          <div class="space-y-3 bg-slate-50 rounded-2xl p-4 md:p-5 border border-slate-100">
+            <div class="flex justify-between text-sm md:text-base font-semibold text-slate-500">
               <span>Ara Toplam</span>
-              <span class="font-medium text-gray-900">₺{{ cartTotal }}</span>
+              <span class="text-slate-700">{{ formatCurrency(cartTotal) }}</span>
             </div>
-            <div class="flex justify-between text-lg font-bold pt-3 border-t border-gray-100">
-              <span>Toplam Ödeme</span>
-              <span class="text-[#991B1B]">₺{{ cartTotal }}</span>
+            <div class="flex justify-between items-end pt-3 border-t border-slate-200">
+              <span class="text-sm md:text-base font-bold text-slate-800">Toplam Ödeme</span>
+              <span class="text-xl md:text-2xl font-black text-slate-900">{{ formatCurrency(cartTotal) }}</span>
             </div>
           </div>
 
-          <div class="mt-8">
+          <div class="mt-6">
             <button 
               @click="handleOrderNow" 
               :disabled="ordering" 
-              class="w-full bg-[#991B1B] hover:bg-[#7F1D1D] disabled:opacity-50 text-white py-4 rounded-full font-bold text-lg shadow-xl shadow-red-800/30 transition-transform active:scale-95 flex items-center justify-center gap-2"
+              class="w-full bg-slate-900 hover:bg-slate-800 disabled:opacity-70 text-white py-4 md:py-5 rounded-2xl font-bold text-base md:text-lg shadow-lg shadow-slate-900/20 transition-all active:scale-95 flex items-center justify-center gap-2 cursor-pointer"
             >
               <span v-if="ordering" class="w-5 h-5 border-2 border-white/20 border-t-white rounded-full animate-spin"></span>
-              {{ ordering ? 'Sipariş İletiliyor...' : 'Sipariş Ver' }}
+              {{ ordering ? 'Sipariş İletiliyor...' : 'Siparişi Onayla' }}
             </button>
           </div>
         </div>
       </div>
     </BaseDrawer>
 
-    <!-- Mock Credit Card Payment Drawer -->
+    <!-- Payment Drawer -->
     <BaseDrawer :visible="paymentModalVisible" @close="paymentModalVisible = false">
-      <div class="text-gray-900 flex flex-col">
+      <div class="text-slate-900 flex flex-col h-[85vh] max-w-lg mx-auto w-full">
         <div class="flex justify-between items-center mb-6">
-          <button @click="paymentModalVisible = false" class="w-10 h-10 flex items-center justify-center rounded-full bg-gray-50 text-gray-500 border border-gray-100">
-            <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 19l-7-7 7-7"></path></svg>
+          <button @click="paymentModalVisible = false" class="w-10 h-10 flex items-center justify-center rounded-full bg-slate-100 text-slate-600 hover:bg-slate-200 transition-colors cursor-pointer">
+            <X class="w-5 h-5" />
           </button>
           <div class="text-center flex-1">
-            <h2 class="text-lg font-bold">Anında Ödeme</h2>
-            <p class="text-xs text-gray-400 font-semibold uppercase tracking-wider mt-0.5">Sipariş için ödeme yapın</p>
+            <h2 class="text-lg md:text-xl font-black tracking-tight">Güvenli Ödeme</h2>
+            <p class="text-xs md:text-sm text-slate-400 font-bold uppercase tracking-wider mt-0.5">Siparişi Tamamla</p>
           </div>
           <div class="w-10"></div>
         </div>
 
-        <div class="space-y-5">
-          <!-- Total display -->
-          <div class="bg-red-50/50 border border-red-100 rounded-2xl p-5 flex items-center justify-between">
-            <span class="text-sm font-semibold text-slate-500">Ödenecek Tutar</span>
-            <span class="text-xl font-black text-[#991B1B]">₺{{ cartTotal }}</span>
+        <div class="flex-1 overflow-y-auto space-y-6 md:space-y-8 pb-6 px-1 scrollbar-hide">
+          <div class="bg-slate-900 rounded-2xl p-5 md:p-8 flex flex-col gap-1 shadow-lg shadow-slate-900/20 relative overflow-hidden">
+            <div class="absolute -right-4 -top-4 w-24 h-24 md:w-32 md:h-32 bg-white/5 rounded-full blur-xl"></div>
+            <span class="text-xs md:text-sm font-bold text-slate-400 uppercase tracking-widest relative z-10">Ödenecek Tutar</span>
+            <span class="text-3xl md:text-4xl font-black text-white tracking-tight relative z-10">{{ formatCurrency(cartTotal) }}</span>
           </div>
 
-          <!-- Card Inputs -->
-          <div class="space-y-4">
+          <div class="space-y-4 md:space-y-5">
             <div>
-              <label class="block text-xs font-bold text-gray-400 uppercase tracking-wider mb-2">Kart Sahibi</label>
+              <label class="block text-xs md:text-sm font-bold text-slate-500 uppercase tracking-wider mb-2 pl-1">Kart Sahibi</label>
               <input 
                 type="text" 
                 v-model="cardName" 
                 placeholder="AD SOYAD" 
-                class="w-full px-4 py-3 bg-slate-50 border border-slate-200 rounded-xl text-sm font-medium outline-none focus:border-[#991B1B] focus:bg-white transition-colors uppercase"
+                class="w-full px-4 py-3.5 md:py-4 bg-slate-50 border border-slate-200 rounded-xl text-sm md:text-base font-bold outline-none focus:border-slate-800 focus:bg-white transition-colors uppercase placeholder:text-slate-400"
               />
             </div>
 
             <div>
-              <label class="block text-xs font-bold text-gray-400 uppercase tracking-wider mb-2">Kart Numarası</label>
-              <input 
-                type="text" 
-                v-model="cardNumber" 
-                placeholder="4242 4242 4242 4242" 
-                class="w-full px-4 py-3 bg-slate-50 border border-slate-200 rounded-xl text-sm font-medium outline-none focus:border-[#991B1B] focus:bg-white transition-colors"
-                maxlength="19"
-              />
+              <label class="block text-xs md:text-sm font-bold text-slate-500 uppercase tracking-wider mb-2 pl-1">Kart Numarası</label>
+              <div class="relative">
+                <CreditCard class="absolute right-4 top-3.5 md:top-4 w-5 h-5 text-slate-400" />
+                <input 
+                  type="text" 
+                  v-model="cardNumber" 
+                  placeholder="0000 0000 0000 0000" 
+                  class="w-full pl-4 pr-12 py-3.5 md:py-4 bg-slate-50 border border-slate-200 rounded-xl text-sm md:text-base font-bold outline-none focus:border-slate-800 focus:bg-white transition-colors placeholder:text-slate-400"
+                  maxlength="19"
+                />
+              </div>
             </div>
 
-            <div class="grid grid-cols-2 gap-4">
+            <div class="grid grid-cols-2 gap-4 md:gap-5">
               <div>
-                <label class="block text-xs font-bold text-gray-400 uppercase tracking-wider mb-2">Son Kullanma</label>
+                <label class="block text-xs md:text-sm font-bold text-slate-500 uppercase tracking-wider mb-2 pl-1">Son Kullanma</label>
                 <input 
                   type="text" 
                   v-model="cardExpiry" 
                   placeholder="AA/YY" 
-                  class="w-full px-4 py-3 bg-slate-50 border border-slate-200 rounded-xl text-sm font-medium outline-none focus:border-[#991B1B] focus:bg-white transition-colors"
+                  class="w-full px-4 py-3.5 md:py-4 bg-slate-50 border border-slate-200 rounded-xl text-sm md:text-base font-bold outline-none focus:border-slate-800 focus:bg-white transition-colors placeholder:text-slate-400 text-center"
                   maxlength="5"
                 />
               </div>
               <div>
-                <label class="block text-xs font-bold text-gray-400 uppercase tracking-wider mb-2">CVV</label>
+                <label class="block text-xs md:text-sm font-bold text-slate-500 uppercase tracking-wider mb-2 pl-1">CVV</label>
                 <input 
                   type="password" 
                   v-model="cardCvv" 
                   placeholder="***" 
-                  class="w-full px-4 py-3 bg-slate-50 border border-slate-200 rounded-xl text-sm font-medium outline-none focus:border-[#991B1B] focus:bg-white transition-colors"
+                  class="w-full px-4 py-3.5 md:py-4 bg-slate-50 border border-slate-200 rounded-xl text-sm md:text-base font-bold outline-none focus:border-slate-800 focus:bg-white transition-colors placeholder:text-slate-400 text-center tracking-widest"
                   maxlength="3"
                 />
               </div>
             </div>
           </div>
 
-          <!-- Checkout Button -->
           <button
             @click="handleMockPayment"
             :disabled="processingPayment"
-            class="w-full py-4 bg-[#991B1B] hover:bg-[#7F1D1D] disabled:opacity-50 text-white font-extrabold rounded-full text-lg shadow-xl shadow-red-800/20 transition-all duration-200 flex items-center justify-center gap-2 cursor-pointer mt-4"
+            class="w-full py-4 md:py-5 bg-slate-900 hover:bg-slate-800 disabled:opacity-70 text-white font-bold rounded-2xl text-base md:text-lg shadow-lg shadow-slate-900/20 transition-all duration-200 flex items-center justify-center gap-2 cursor-pointer mt-2 md:mt-4 active:scale-95"
           >
             <span v-if="processingPayment" class="w-5 h-5 border-2 border-white/20 border-t-white rounded-full animate-spin"></span>
-            {{ processingPayment ? 'Ödeme Alınıyor...' : `Öde ₺${cartTotal}` }}
+            {{ processingPayment ? 'Ödeme İşleniyor...' : `Ödemeyi Tamamla` }}
           </button>
         </div>
       </div>
@@ -475,12 +537,21 @@ const cartCount = computed(() => cart.value.reduce((sum, item) => sum + item.qua
   </div>
 </template>
 
-<style>
+<style scoped>
 .scrollbar-hide::-webkit-scrollbar {
     display: none;
 }
 .scrollbar-hide {
     -ms-overflow-style: none;
     scrollbar-width: none;
+}
+
+.animate-slide-up {
+  animation: slideUp 0.4s cubic-bezier(0.16, 1, 0.3, 1) forwards;
+}
+
+@keyframes slideUp {
+  from { transform: translateY(100px); opacity: 0; }
+  to { transform: translateY(0); opacity: 1; }
 }
 </style>

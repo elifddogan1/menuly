@@ -5,7 +5,8 @@ import {
   ChefHat, 
   Receipt, 
   History, 
-  LogOut 
+  LogOut,
+  Settings
 } from 'lucide-vue-next';
 
 const router = useRouter();
@@ -35,6 +36,12 @@ const navItems = [
     label: 'Geçmiş',
     path: '/staff/history',
     icon: History
+  },
+  {
+    name: 'Settings',
+    label: 'Ayarlar',
+    path: '/staff/settings',
+    icon: Settings
   }
 ];
 

@@ -7,8 +7,23 @@ export default {
   createTable(data) {
     return apiClient.post('/tenant/tables', data);
   },
+  updateTable(id, data) {
+    return apiClient.put(`/tenant/tables/${id}`, data);
+  },
+  deleteTable(id) {
+    return apiClient.delete(`/tenant/tables/${id}`);
+  },
   generateQrCode(tableId) {
     return apiClient.get(`/tenant/tables/${tableId}/qr`);
+  },
+  verifySettingsPassword(password) {
+    return apiClient.post('/tenant/settings/verify', { password });
+  },
+  getSettings() {
+    return apiClient.get('/tenant/settings');
+  },
+  updateSettings(data) {
+    return apiClient.put('/tenant/settings', data);
   },
   // Public Customer Operations
   getTableByHash(tenantId, qrHash) {

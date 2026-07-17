@@ -64,6 +64,33 @@ const routes = [
         path: 'history',
         name: 'StaffHistory',
         component: () => import('../views/staff/HistoryView.vue')
+      },
+      // Admin/Settings Routes
+      {
+        path: 'settings',
+        component: () => import('../views/staff/settings/SettingsLayout.vue'),
+        meta: { requiresAuth: true, requiresSudo: true },
+        children: [
+          {
+            path: '',
+            redirect: '/staff/settings/tables'
+          },
+          {
+            path: 'tables',
+            name: 'StaffTableManagement',
+            component: () => import('../views/staff/settings/TableManagement.vue')
+          },
+          {
+            path: 'menu',
+            name: 'StaffMenuManagement',
+            component: () => import('../views/staff/settings/MenuManagement.vue')
+          }
+        ]
+      },
+      {
+        path: 'settings-verify',
+        name: 'SettingsVerify',
+        component: () => import('../views/staff/settings/SettingsVerify.vue')
       }
     ]
   },
@@ -111,6 +138,28 @@ const routes = [
 const router = createRouter({
   history: createWebHistory(),
   routes
+});
+
+router.beforeEach((to, from, next) => {
+  // localStorage'dan direkt oku — store hydration race condition'ını önler
+  const token = localStorage.getItem('token');
+  const isAuthenticated = !!token && token.trim() !== '';
+  const isSudoVerified = sessionStorage.getItem('settings_verified') === 'true';
+
+  if (to.meta.requiresAuth && !isAuthenticated) {
+    // Giriş yapılmamış — login sayfasına yönlendir
+    next({ name: 'Login' });
+    return;
+  }
+
+  if (to.meta.requiresSudo && !isSudoVerified) {
+    // Sudo doğrulaması gerekiyor — hedef korunarak verify sayfasına yönlendir
+    next({ name: 'SettingsVerify', query: { redirect: to.fullPath } });
+    return;
+  }
+
+  // Tüm kontroller geçildi
+  next();
 });
 
 export default router;

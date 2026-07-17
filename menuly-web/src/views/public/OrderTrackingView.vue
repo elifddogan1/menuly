@@ -2,6 +2,21 @@
 import { ref, onMounted, onUnmounted, computed } from 'vue';
 import { useRoute, useRouter } from 'vue-router';
 import orderService from '../../api/orderService';
+import { 
+  ChevronLeft, 
+  Lock, 
+  AlertTriangle, 
+  XCircle, 
+  Check, 
+  Receipt, 
+  Plus, 
+  Clock,
+  ListOrdered,
+  ChefHat,
+  BellRing,
+  CheckCircle2,
+  AlertCircle
+} from 'lucide-vue-next';
 
 const route = useRoute();
 const router = useRouter();
@@ -17,11 +32,12 @@ const isSessionClosed = ref(false);
 
 let pollInterval = null;
 
+// Profesyonel Zaman Çizelgesi Adımları ve İkonları
 const statusSteps = [
-  { key: 'PENDING', label: 'Sipariş Alındı', desc: 'Siparişiniz mutfağa iletildi, onay bekliyor.' },
-  { key: 'PREPARING', label: 'Hazırlanıyor', desc: 'Şeflerimiz yemeğinizi özenle hazırlıyor.' },
-  { key: 'READY', label: 'Hazır', desc: 'Siparişiniz hazırlandı, garsonumuz masanıza getiriyor.' },
-  { key: 'DELIVERED', label: 'Servis Edildi', desc: 'Yemekleriniz masanıza ulaştı. Afiyet olsun!' }
+  { key: 'PENDING', label: 'Sipariş Alındı', desc: 'Siparişiniz mutfağa iletildi, onay bekliyor.', icon: Clock },
+  { key: 'PREPARING', label: 'Hazırlanıyor', desc: 'Şeflerimiz yemeğinizi özenle hazırlıyor.', icon: ChefHat },
+  { key: 'READY', label: 'Servis Bekliyor', desc: 'Siparişiniz hazırlandı, masanıza getiriliyor.', icon: BellRing },
+  { key: 'DELIVERED', label: 'Servis Edildi', desc: 'Yemekleriniz masanıza ulaştı. Afiyet olsun!', icon: CheckCircle2 }
 ];
 
 const fetchOrderDetails = async () => {
@@ -46,8 +62,6 @@ const fetchOrderDetails = async () => {
 
 onMounted(async () => {
   await fetchOrderDetails();
-  
-  // Her 10 saniyede bir sipariş durumunu güncelle
   pollInterval = setInterval(fetchOrderDetails, 10000);
 });
 
@@ -66,7 +80,7 @@ const currentStepIndex = computed(() => {
 const formattedDate = computed(() => {
   if (!order.value || !order.value.createdAt) return '';
   const date = new Date(order.value.createdAt);
-  return date.toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' });
+  return date.toLocaleTimeString('tr-TR', { hour: '2-digit', minute: '2-digit' });
 });
 
 const getItemTotalPrice = (item) => {
@@ -79,6 +93,10 @@ const getItemTotalPrice = (item) => {
   return price * item.quantity;
 };
 
+const formatCurrency = (val) => {
+  return new Intl.NumberFormat('tr-TR', { style: 'currency', currency: 'TRY' }).format(val);
+};
+
 const goBackToOrders = () => {
   router.push(`/menu/${tenantId}/orders`);
 };
@@ -89,123 +107,141 @@ const goBackToMenu = () => {
 </script>
 
 <template>
-  <div class="max-w-md mx-auto min-h-screen bg-[#F9FAFB] font-sans text-gray-900 pb-12 relative shadow-2xl overflow-hidden flex flex-col justify-between">
-    <!-- Abstract background details -->
-    <div class="absolute -top-40 -right-40 w-96 h-96 bg-red-800/5 rounded-full blur-3xl"></div>
-    <div class="absolute -bottom-40 -left-40 w-96 h-96 bg-red-950/10 rounded-full blur-3xl"></div>
+  <div class="max-w-md mx-auto min-h-screen bg-slate-50 font-sans text-slate-900 pb-32 relative shadow-2xl overflow-hidden flex flex-col justify-between">
+    
+    <!-- Dekoratif Arka Plan (Soft Premium Blur) -->
+    <div class="absolute -top-32 -right-32 w-80 h-80 bg-slate-200/50 rounded-full blur-3xl pointer-events-none"></div>
+    <div class="absolute -bottom-32 -left-32 w-80 h-80 bg-slate-300/30 rounded-full blur-3xl pointer-events-none"></div>
 
-    <div class="z-10 flex-1">
+    <div class="z-10 flex-1 flex flex-col">
       <!-- Header -->
-      <header class="sticky top-0 bg-white/80 backdrop-blur-md px-5 py-4 flex justify-between items-center rounded-b-3xl shadow-[0_4px_30px_rgba(0,0,0,0.02)]">
-        <button @click="goBackToOrders" class="w-10 h-10 flex items-center justify-center rounded-full bg-gray-50 border border-gray-100 text-gray-700">
-          <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 19l-7-7 7-7" />
-          </svg>
+      <header class="sticky top-0 z-40 bg-white/90 backdrop-blur-md px-5 py-4 flex justify-between items-center border-b border-slate-100 shadow-sm animate-fade-in">
+        <button @click="goBackToOrders" class="w-10 h-10 flex items-center justify-center rounded-full bg-slate-100 hover:bg-slate-200 transition-colors text-slate-700 active:scale-95">
+          <ChevronLeft class="w-5 h-5" />
         </button>
         <div class="text-center">
-          <h1 class="text-lg font-bold">Sipariş Takibi</h1>
-          <p class="text-xs text-[#991B1B] font-semibold">Masa {{ tableNo }}</p>
+          <h1 class="text-lg font-black tracking-tight text-slate-900">Canlı Takip</h1>
+          <p class="text-[11px] text-slate-500 font-bold uppercase tracking-widest mt-0.5">Masa {{ tableNo }}</p>
         </div>
         <div class="w-10"></div>
       </header>
 
-      <!-- Loading State -->
-      <div v-if="loading" class="flex flex-col items-center justify-center py-32 text-gray-400">
-        <div class="w-12 h-12 border-4 border-red-100 border-t-[#991B1B] rounded-full animate-spin mb-4"></div>
-        <p class="font-medium animate-pulse">Sipariş bilgileri yükleniyor...</p>
+      <!-- 1. Yükleme Ekranı -->
+      <div v-if="loading" class="flex-1 flex flex-col items-center justify-center py-32 text-slate-400">
+        <div class="w-12 h-12 border-4 border-slate-200 border-t-slate-900 rounded-full animate-spin mb-4"></div>
+        <p class="font-semibold text-sm">Sipariş durumu sorgulanıyor...</p>
       </div>
 
-      <!-- Session Closed State -->
-      <div v-else-if="isSessionClosed" class="px-6 py-20 text-center">
-        <div class="w-20 h-20 bg-amber-50 text-amber-600 rounded-full flex items-center justify-center text-4xl mx-auto mb-6 border border-amber-100 shadow-sm">🔒</div>
-        <h3 class="text-xl font-bold text-gray-900 mb-2">Oturum Sonlandırıldı</h3>
-        <p class="text-gray-500 text-sm leading-relaxed mb-8">
+      <!-- 2. Oturum Kapandı Ekranı -->
+      <div v-else-if="isSessionClosed" class="flex-1 flex flex-col items-center justify-center px-6 py-20 text-center animate-fade-in">
+        <div class="w-20 h-20 bg-slate-100 text-slate-400 rounded-[2rem] flex items-center justify-center mx-auto mb-6 shadow-inner border border-slate-200">
+          <Lock class="w-8 h-8" />
+        </div>
+        <h3 class="text-2xl font-black text-slate-900 tracking-tight mb-3">Oturum Sonlandırıldı</h3>
+        <p class="text-slate-500 text-sm leading-relaxed mb-8 font-medium">
           Bu masanın oturumu kapatılmıştır. Siparişleriniz artık görüntülenemez. Lütfen masadaki QR kodu tekrar taratın.
         </p>
-        <button @click="router.push(`/menu/${tenantId}`)" class="w-full py-4 bg-[#991B1B] text-white rounded-full font-bold shadow-md shadow-red-900/20 active:scale-95 transition-transform">
-          Ana Sayfaya Git
+        <button @click="router.push(`/menu/${tenantId}`)" class="w-full py-4 bg-slate-900 hover:bg-slate-800 text-white rounded-2xl font-bold shadow-lg shadow-slate-900/20 active:scale-95 transition-all">
+          Ana Ekrana Dön
         </button>
       </div>
 
-      <!-- Error State -->
-      <div v-else-if="error" class="px-6 py-16 text-center">
-        <div class="w-16 h-16 bg-red-50 text-red-600 rounded-full flex items-center justify-center text-3xl mx-auto mb-4">⚠️</div>
-        <h3 class="text-xl font-bold text-gray-900 mb-2">Hata Oluştu</h3>
-        <p class="text-gray-500 text-sm leading-relaxed mb-6">{{ error }}</p>
-        <button @click="fetchOrderDetails" class="px-6 py-3 bg-[#991B1B] text-white rounded-full font-bold shadow-md shadow-red-900/20">
+      <!-- 3. Hata Ekranı -->
+      <div v-else-if="error" class="flex-1 flex flex-col items-center justify-center px-6 py-20 text-center animate-fade-in">
+        <div class="w-20 h-20 bg-rose-50 text-rose-500 border border-rose-100 rounded-[2rem] flex items-center justify-center mx-auto mb-6 shadow-sm">
+          <AlertTriangle class="w-10 h-10" />
+        </div>
+        <h3 class="text-2xl font-black text-slate-900 tracking-tight mb-3">Bağlantı Hatası</h3>
+        <p class="text-slate-500 text-sm leading-relaxed mb-8 font-medium">{{ error }}</p>
+        <button @click="fetchOrderDetails" class="w-full py-4 bg-slate-900 hover:bg-slate-800 text-white rounded-2xl font-bold shadow-lg shadow-slate-900/20 active:scale-95 transition-all">
           Tekrar Dene
         </button>
       </div>
 
-      <div v-else class="px-5 mt-6 space-y-6">
-        <!-- Order Info Card -->
-        <div class="bg-white rounded-3xl p-5 shadow-[0_4px_20px_rgba(0,0,0,0.03)] border border-gray-50 flex justify-between items-center">
-          <div>
-            <p class="text-xs text-gray-400 font-medium">Sipariş Zamanı: {{ formattedDate }}</p>
-            <p class="text-sm font-bold text-gray-800 mt-1">ID: #{{ orderId.substring(0, 8).toUpperCase() }}</p>
+      <div v-else class="px-5 mt-6 space-y-6 animate-fade-in">
+        
+        <!-- Üst Sipariş Bilgi Kartı -->
+        <div class="bg-white rounded-3xl p-5 shadow-[0_2px_15px_rgba(0,0,0,0.03)] border border-slate-100 flex justify-between items-center">
+          <div class="flex flex-col gap-1">
+            <p class="text-[10px] text-slate-400 font-bold uppercase tracking-wider flex items-center gap-1.5">
+              <Clock class="w-3.5 h-3.5" /> {{ formattedDate }}
+            </p>
+            <p class="text-sm font-black text-slate-800">ID: #{{ orderId.substring(0, 8).toUpperCase() }}</p>
           </div>
           <span 
             v-if="order.status === 'CANCELLED'" 
-            class="px-3 py-1 bg-red-50 text-red-600 rounded-full text-xs font-bold uppercase tracking-wider"
+            class="px-3 py-1.5 bg-rose-50 text-rose-600 border border-rose-100 rounded-lg text-[10px] font-bold uppercase tracking-widest"
           >
             İptal Edildi
           </span>
           <span 
             v-else 
-            class="px-3 py-1 bg-red-50 text-[#991B1B] rounded-full text-xs font-bold uppercase tracking-wider animate-pulse"
+            class="px-3 py-1.5 bg-slate-900 text-white rounded-lg text-[10px] font-bold uppercase tracking-widest flex items-center gap-1.5 shadow-md shadow-slate-900/20"
           >
+            <span class="w-1.5 h-1.5 rounded-full bg-emerald-400 animate-pulse"></span>
             Canlı Takip
           </span>
         </div>
 
-        <!-- Progress Timeline (If not Cancelled) -->
-        <div v-if="order.status !== 'CANCELLED'" class="bg-white rounded-3xl p-6 shadow-[0_4px_20px_rgba(0,0,0,0.03)] border border-gray-50">
-          <h3 class="font-bold text-base text-gray-900 mb-6">Sipariş Durumu</h3>
+        <!-- İptal Durumu Kartı (Eğer İptal Edildiyse) -->
+        <div v-if="order.status === 'CANCELLED'" class="bg-rose-50 border border-rose-200 rounded-3xl p-6 text-center animate-slide-in">
+          <div class="w-14 h-14 bg-white text-rose-500 rounded-2xl flex items-center justify-center mx-auto mb-4 shadow-sm border border-rose-100">
+            <XCircle class="w-8 h-8" />
+          </div>
+          <h4 class="font-black text-rose-900 text-lg mb-1.5">Sipariş İptal Edildi</h4>
+          <p class="text-sm text-rose-700 font-medium leading-relaxed">
+            Üzgünüz, siparişiniz restoran yönetimi tarafından iptal edildi. Konu hakkında garsonlarımızdan destek alabilirsiniz.
+          </p>
+        </div>
+
+        <!-- Progress Timeline (İptal Değilse) -->
+        <div v-else class="bg-white rounded-3xl p-6 shadow-[0_2px_15px_rgba(0,0,0,0.03)] border border-slate-100">
+          <h3 class="font-black text-base text-slate-900 mb-6">Sipariş Durumu</h3>
           
-          <div class="relative pl-8 space-y-8">
-            <!-- Timeline Line -->
-            <div class="absolute left-[11px] top-2 bottom-2 w-0.5 bg-gray-100">
-              <div 
-                class="w-full bg-[#991B1B] transition-all duration-500" 
-                :style="{ height: `${Math.max(0, currentStepIndex) * 33.3}%` }"
-              ></div>
+          <div class="relative pl-9 space-y-8">
+            <!-- Timeline Çubuğu (Background) -->
+            <div class="absolute left-[15px] top-3 bottom-3 w-[3px] bg-slate-100 rounded-full"></div>
+            <!-- Timeline Çubuğu (Active Fill) -->
+            <div class="absolute left-[15px] top-3 w-[3px] bg-slate-900 rounded-full transition-all duration-700 ease-out" 
+                 :style="{ height: `${Math.max(0, currentStepIndex) * 33.3}%` }">
             </div>
 
-            <!-- Steps -->
+            <!-- Adımlar -->
             <div 
               v-for="(step, index) in statusSteps" 
               :key="step.key"
-              class="relative flex flex-col items-start"
+              class="relative flex flex-col items-start min-h-[48px]"
             >
-              <!-- Step Indicator Dot -->
+              <!-- Adım İkonu (Dot) -->
               <div 
-                class="absolute -left-[27px] top-1.5 w-6 h-6 rounded-full flex items-center justify-center border-2 z-10 transition-all duration-300"
+                class="absolute -left-[37px] top-0 w-8 h-8 rounded-full flex items-center justify-center border-2 z-10 transition-all duration-500"
                 :class="[
-                  index <= currentStepIndex 
-                    ? 'bg-[#991B1B] border-[#991B1B] text-white shadow-md shadow-red-900/20' 
-                    : 'bg-white border-gray-200 text-gray-300',
-                  index === currentStepIndex ? 'ring-4 ring-red-100 animate-pulse' : ''
+                  index < currentStepIndex 
+                    ? 'bg-slate-900 border-slate-900 text-white' 
+                    : index === currentStepIndex 
+                      ? 'bg-white border-slate-900 text-slate-900 shadow-[0_0_0_4px_rgba(15,23,42,0.1)]'
+                      : 'bg-white border-slate-200 text-slate-300'
                 ]"
               >
-                <!-- Checked/Active/Pending Icons -->
-                <svg v-if="index < currentStepIndex" class="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                  <path stroke-linecap="round" stroke-linejoin="round" stroke-width="3" d="M5 13l4 4L19 7" />
-                </svg>
-                <div v-else-if="index === currentStepIndex" class="w-2 h-2 bg-white rounded-full"></div>
-                <div v-else class="w-1.5 h-1.5 bg-gray-200 rounded-full"></div>
+                <!-- Tamamlanmış Adım -->
+                <Check v-if="index < currentStepIndex" class="w-4 h-4" />
+                <!-- Aktif Adım İkonu -->
+                <component v-else-if="index === currentStepIndex" :is="step.icon" class="w-4 h-4" />
+                <!-- Bekleyen Adım İkonu -->
+                <component v-else :is="step.icon" class="w-4 h-4 opacity-50" />
               </div>
 
-              <!-- Step Info -->
-              <div class="ml-2">
+              <!-- Adım Bilgisi -->
+              <div class="ml-2 w-full">
                 <h4 
-                  class="font-bold text-sm transition-colors duration-300"
-                  :class="index <= currentStepIndex ? 'text-gray-900' : 'text-gray-400'"
+                  class="font-black text-[15px] transition-colors duration-300"
+                  :class="index <= currentStepIndex ? 'text-slate-900' : 'text-slate-400'"
                 >
                   {{ step.label }}
                 </h4>
                 <p 
-                  v-if="index <= currentStepIndex" 
-                  class="text-xs text-gray-500 mt-1 leading-relaxed"
+                  class="text-xs font-medium mt-1 leading-relaxed transition-all duration-300"
+                  :class="index === currentStepIndex ? 'text-slate-500 h-auto opacity-100' : 'h-0 opacity-0 overflow-hidden'"
                 >
                   {{ step.desc }}
                 </p>
@@ -214,88 +250,97 @@ const goBackToMenu = () => {
           </div>
         </div>
 
-        <!-- Cancelled State Card -->
-        <div v-else class="bg-red-50/50 border border-red-100 rounded-3xl p-6 text-center">
-          <div class="w-12 h-12 bg-red-100 text-red-600 rounded-full flex items-center justify-center text-xl mx-auto mb-3">✕</div>
-          <h4 class="font-bold text-red-950">Sipariş İptal Edildi</h4>
-          <p class="text-xs text-red-800/80 mt-1 leading-relaxed">Üzgünüz, siparişiniz restoran yönetimi tarafından iptal edildi. Konu hakkında garsonlarımıza danışabilirsiniz.</p>
-        </div>
-
-        <!-- Ordered Items Summary -->
-        <div class="bg-white rounded-3xl p-6 shadow-[0_4px_20px_rgba(0,0,0,0.03)] border border-gray-50">
-          <h3 class="font-bold text-base text-gray-900 mb-4">Sipariş Detayı</h3>
+        <!-- Sipariş Edilen Ürünler Özeti -->
+        <div class="bg-white rounded-3xl p-6 shadow-[0_2px_15px_rgba(0,0,0,0.03)] border border-slate-100">
+          <h3 class="font-black text-base text-slate-900 mb-5 flex items-center gap-2">
+            <Receipt class="w-4 h-4 text-slate-500" /> Hesap Özeti
+          </h3>
           
-          <div class="divide-y divide-gray-100">
+          <div class="divide-y divide-slate-100">
             <div 
               v-for="item in order.orderItems" 
               :key="item.id"
-              class="py-3 flex justify-between items-start gap-4"
+              class="py-4 flex justify-between items-start gap-4 first:pt-0"
             >
-              <div class="flex-1">
-                <div class="flex items-center gap-2">
-                  <span class="text-xs font-bold px-2 py-0.5 bg-red-50 text-[#991B1B] rounded-md">x{{ item.quantity }}</span>
-                  <h4 class="font-bold text-sm text-gray-800">{{ item.productName }}</h4>
+              <div class="flex-1 min-w-0">
+                <div class="flex items-start gap-2.5">
+                  <span class="text-[11px] font-black text-white bg-slate-800 px-2 py-0.5 rounded-md mt-0.5 shrink-0">
+                    {{ item.quantity }}x
+                  </span>
+                  <h4 class="font-bold text-sm text-slate-800 leading-snug">{{ item.productName }}</h4>
                 </div>
-                <!-- Selected Options -->
-                <div v-if="item.orderItemOptions && item.orderItemOptions.length > 0" class="text-[11px] text-gray-400 mt-1 space-y-0.5">
+                <!-- Ekstra Seçenekler -->
+                <div v-if="item.orderItemOptions && item.orderItemOptions.length > 0" class="text-[11px] font-medium text-slate-500 mt-1.5 space-y-0.5 pl-9">
                   <div v-for="opt in item.orderItemOptions" :key="opt.id">
-                    • {{ opt.optionTitle }}: {{ opt.valueName }} <span v-if="opt.additionalPrice > 0">(+₺{{ opt.additionalPrice }})</span>
+                    • {{ opt.optionTitle }}: <span class="text-slate-700 font-bold">{{ opt.valueName }}</span>
+                    <span v-if="opt.additionalPrice > 0" class="text-slate-400 font-semibold">(+{{ formatCurrency(opt.additionalPrice) }})</span>
                   </div>
                 </div>
               </div>
-              <span class="text-sm font-bold text-gray-700">₺{{ getItemTotalPrice(item).toFixed(2) }}</span>
+              <span class="text-sm font-black text-slate-900 shrink-0 mt-0.5">{{ formatCurrency(getItemTotalPrice(item)) }}</span>
             </div>
           </div>
 
-          <!-- Note Section if exists -->
-          <div v-if="order.orderNote" class="mt-4 pt-4 border-t border-gray-100">
-            <h4 class="text-xs font-bold text-gray-400 uppercase tracking-wider mb-1">Sipariş Notunuz:</h4>
-            <p class="text-xs italic text-gray-600">"{{ order.orderNote }}"</p>
+          <!-- Müşteri Notu -->
+          <div v-if="order.orderNote" class="mt-5 pt-4 border-t border-slate-100">
+            <h4 class="text-[10px] font-bold text-slate-400 uppercase tracking-widest mb-1.5 flex items-center gap-1.5">
+              <AlertCircle class="w-3.5 h-3.5" /> Müşteri Notu
+            </h4>
+            <p class="text-sm font-semibold text-slate-700 italic bg-slate-50 p-3 rounded-xl border border-slate-100">"{{ order.orderNote }}"</p>
           </div>
 
-          <!-- Total Bill Details -->
-          <div class="mt-4 pt-4 border-t border-gray-100 space-y-2">
-            <div class="flex justify-between text-xs text-gray-400">
+          <!-- Toplam Fiyat Alanı -->
+          <div class="mt-5 pt-5 border-t border-slate-100 space-y-2">
+            <div class="flex justify-between text-sm font-semibold text-slate-500">
               <span>Ara Toplam</span>
-              <span>₺{{ Number(order.totalAmount).toFixed(2) }}</span>
+              <span>{{ formatCurrency(Number(order.totalAmount)) }}</span>
             </div>
-            <div class="flex justify-between text-base font-black text-gray-900 pt-2 border-t border-gray-100/50">
+            <div class="flex justify-between text-lg font-black text-slate-900 pt-3 border-t border-slate-100/60">
               <span>Toplam Tutar</span>
-              <span class="text-[#991B1B]">₺{{ Number(order.totalAmount).toFixed(2) }}</span>
+              <span>{{ formatCurrency(Number(order.totalAmount)) }}</span>
             </div>
           </div>
         </div>
       </div>
     </div>
 
-    <!-- Bottom Actions -->
-    <div class="px-5 mt-8 z-10 space-y-3">
+    <!-- Sabit Alt Butonlar -->
+    <div class="fixed bottom-0 left-0 right-0 p-5 bg-gradient-to-t from-slate-50 via-slate-50 to-transparent z-40 max-w-md mx-auto space-y-3 pb-8">
       <button 
-        @click="goBackToOrders" 
-        class="w-full py-4 bg-[#991B1B] text-white rounded-full font-bold text-base shadow-md shadow-red-900/20 active:scale-[0.99] transition-all flex items-center justify-center gap-2"
+        @click="goBackToMenu" 
+        class="w-full py-4 bg-slate-900 text-white rounded-2xl font-bold text-sm shadow-[0_10px_30px_rgba(15,23,42,0.2)] active:scale-[0.98] transition-all flex items-center justify-center gap-2 cursor-pointer"
       >
-        <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-          <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 5H7a2 2 0 00-2 2v12a2 2 0 002 2h10a2 2 0 002-2V7a2 2 0 00-2-2h-2M9 5a2 2 0 002 2h2a2 2 0 002-2M9 5a2 2 0 012-2h2a2 2 0 012 2m-3 7h3m-3 4h3m-6-4h.01M9 16h.01" />
-        </svg>
-        Tüm Siparişlerimi Gör
+        <Plus class="w-5 h-5" />
+        Menüye Dön & Ekstra Sipariş Ver
       </button>
 
       <button 
-        @click="goBackToMenu" 
-        class="w-full py-4 bg-white border border-gray-200 hover:border-[#991B1B] text-gray-700 hover:text-[#991B1B] rounded-full font-bold text-base shadow-sm active:scale-[0.99] transition-all flex items-center justify-center gap-2"
+        @click="goBackToOrders" 
+        class="w-full py-4 bg-white border border-slate-200 hover:bg-slate-50 text-slate-700 rounded-2xl font-bold text-sm shadow-sm active:scale-[0.98] transition-all flex items-center justify-center gap-2 cursor-pointer"
       >
-        <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-          <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 4v16m8-8H4" />
-        </svg>
-        Menüye Dön & Ekstra Ekle
+        <ListOrdered class="w-5 h-5" />
+        Tüm Sipariş Geçmişim
       </button>
     </div>
   </div>
 </template>
 
 <style scoped>
-/* Real-time pulse ring animation for active step */
-.ring-4 {
-  box-shadow: 0 0 0 4px rgba(239, 68, 68, 0.15);
+.animate-fade-in {
+  animation: fadeIn 0.4s ease-out forwards;
+}
+
+.animate-slide-in {
+  animation: slideIn 0.4s cubic-bezier(0.16, 1, 0.3, 1) forwards;
+}
+
+@keyframes fadeIn {
+  from { opacity: 0; transform: translateY(10px); }
+  to { opacity: 1; transform: translateY(0); }
+}
+
+@keyframes slideIn {
+  from { opacity: 0; transform: translateY(-10px); }
+  to { opacity: 1; transform: translateY(0); }
 }
 </style>

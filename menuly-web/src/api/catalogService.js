@@ -11,17 +11,29 @@ export default {
   getPublicProductOptions(tenantId, productId) {
     return apiClient.get(`/public/tenants/${tenantId}/product-options/product/${productId}`);
   },
-  // Admin CRUD
-  getCategories() {
-    return apiClient.get('/admin/categories');
+  // Tenant Admin CRUD
+  getCategories(params) {
+    return apiClient.get('/tenant/categories', { params });
   },
   createCategory(data) {
-    return apiClient.post('/admin/categories', data);
+    return apiClient.post('/tenant/categories', data);
   },
-  getProducts() {
-    return apiClient.get('/admin/products');
+  updateCategory(id, data) {
+    return apiClient.put(`/tenant/categories/${id}`, data);
+  },
+  deleteCategory(id) {
+    return apiClient.delete(`/tenant/categories/${id}`);
+  },
+  getProducts(params) {
+    return apiClient.get('/tenant/products', { params });
   },
   createProduct(data) {
-    return apiClient.post('/admin/products', data);
+    return apiClient.post('/tenant/products', data);
+  },
+  updateProduct(id, data) {
+    return apiClient.put(`/tenant/products/${id}`, data);
+  },
+  deleteProduct(id) {
+    return apiClient.delete(`/tenant/products/${id}`);
   }
 };
