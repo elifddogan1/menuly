@@ -15,5 +15,12 @@ export default {
   },
   updateOrderStatus(orderId, status) {
     return apiClient.put(`/admin/orders/${orderId}/status`, { status });
+  },
+  // Tenant Operations (ROLE_TENANT)
+  getTenantOrders(params = {}) {
+    return apiClient.get('/tenant/orders', { params });
+  },
+  updateTenantOrderStatus(orderId, status, orderNote = null, cancelReason = null) {
+    return apiClient.put(`/tenant/orders/${orderId}`, { status, orderNote, cancelReason });
   }
 };
