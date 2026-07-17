@@ -133,7 +133,10 @@ public class TableSessionService {
     public TableSessionResponse.Detail getSessionById(UUID tenantId, UUID id) {
         log.info("Fetching table session by id: {} for tenantId: {}", id, tenantId);
         TableSession session = tableSessionRepository.findByIdAndTenantIdAndIsDeletedFalse(id, tenantId)
-                .orElseThrow(() -> new RuntimeException("Table session not found with id: " + id + " for tenant: " + tenantId));
+                .orElseThrow(() -> new org.springframework.web.server.ResponseStatusException(
+                    org.springframework.http.HttpStatus.NOT_FOUND,
+                    "Table session not found with id: " + id + " for tenant: " + tenantId
+                ));
         return tableSessionMapper.toDetail(session);
     }
 }

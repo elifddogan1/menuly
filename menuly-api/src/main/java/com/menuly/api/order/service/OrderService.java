@@ -124,10 +124,16 @@ public class OrderService {
     public OrderResponse.Detail getOrderByIdForPublic(UUID tenantId, UUID id) {
         log.info("Public: Fetching order by id: {} for tenantId: {}", id, tenantId);
         Order order = orderRepository.findByIdAndTenantIdAndIsDeletedFalse(id, tenantId)
-                .orElseThrow(() -> new RuntimeException("Order not found with id: " + id + " for tenant: " + tenantId));
+                .orElseThrow(() -> new org.springframework.web.server.ResponseStatusException(
+                    org.springframework.http.HttpStatus.NOT_FOUND,
+                    "Order not found with id: " + id + " for tenant: " + tenantId
+                ));
 
         if (order.getTableSession() == null || order.getTableSession().getSessionStatus() != SessionStatus.OPEN) {
-            throw new RuntimeException("This order belongs to a closed session and is no longer viewable.");
+            throw new org.springframework.web.server.ResponseStatusException(
+                org.springframework.http.HttpStatus.BAD_REQUEST,
+                "This order belongs to a closed session and is no longer viewable."
+            );
         }
 
         return orderMapper.toDetail(order);
@@ -137,10 +143,16 @@ public class OrderService {
         log.info("Public: Fetching orders for tableSessionId: {} for tenantId: {}", tableSessionId, tenantId);
 
         TableSession tableSession = tableSessionRepository.findByIdAndTenantIdAndIsDeletedFalse(tableSessionId, tenantId)
-                .orElseThrow(() -> new RuntimeException("Table session not found with id: " + tableSessionId + " for tenant: " + tenantId));
+                .orElseThrow(() -> new org.springframework.web.server.ResponseStatusException(
+                    org.springframework.http.HttpStatus.NOT_FOUND,
+                    "Table session not found with id: " + tableSessionId + " for tenant: " + tenantId
+                ));
 
         if (tableSession.getSessionStatus() != SessionStatus.OPEN) {
-            throw new RuntimeException("This table session is closed. Orders are no longer viewable.");
+            throw new org.springframework.web.server.ResponseStatusException(
+                org.springframework.http.HttpStatus.BAD_REQUEST,
+                "This table session is closed. Orders are no longer viewable."
+            );
         }
 
         List<Order> orders = orderRepository.searchOrders(tenantId, null, tableSessionId);
