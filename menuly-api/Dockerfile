@@ -14,8 +14,17 @@ RUN mvn clean package -DskipTests
 FROM eclipse-temurin:23-jre-alpine
 WORKDIR /app
 
-# Derleme aşamasından oluşan JAR dosyasını kopyala
-COPY --from=build /app/target/*.jar app.jar
+# Güvenlik için root yetkisi olmayan bir kullanıcı ve grup oluşturuyoruz
+RUN addgroup -S spring && adduser -S spring -G spring
+
+# Derleme aşamasından oluşan JAR dosyasını kopyala ve sahipliğini spring kullanıcısına ata
+COPY --from=build --chown=spring:spring /app/target/*.jar app.jar
+
+# Local storage kullanılma ihtimaline karşı uploads dizinini oluşturup yetkilendiriyoruz
+RUN mkdir -p uploads && chown -R spring:spring /app
+
+# Uygulamayı bu güvenli kullanıcıyla çalıştırıyoruz
+USER spring
 
 # Uygulamanın çalışacağı port
 EXPOSE 8080
