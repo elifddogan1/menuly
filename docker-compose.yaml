@@ -14,10 +14,11 @@ services:
       - menuly-network
 
   backend-service:
+    image: ghcr.io/elifddogan1/menuly/backend:latest
     build: ./menuly-api
     container_name: menuly-backend
     ports:
-      - "${BACKEND_PORT:-8080}:8080"
+      - "${BACKEND_BIND:-127.0.0.1:8080}:8080"
     env_file:
       - .env
     environment:
@@ -29,10 +30,11 @@ services:
     networks:
       - menuly-network
   frontend-service:
+    image: ghcr.io/elifddogan1/menuly/frontend:latest
     build: ./menuly-web
     container_name: menuly-frontend
     ports:
-      - "${FRONTEND_PORT:-3000}:80"
+      - "${FRONTEND_BIND:-127.0.0.1:3000}:80"
     depends_on:
       - backend-service
     networks:
