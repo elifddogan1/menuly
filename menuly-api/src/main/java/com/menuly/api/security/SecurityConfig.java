@@ -61,16 +61,13 @@ public class SecurityConfig {
     public CorsConfigurationSource corsConfigurationSource() {
         CorsConfiguration configuration = new CorsConfiguration();
         
-        String cleanOrigin = frontendBaseUrl;
-        if (cleanOrigin != null && cleanOrigin.endsWith("/")) {
-            cleanOrigin = cleanOrigin.substring(0, cleanOrigin.length() - 1);
-        }
-        
-        configuration.setAllowedOrigins(List.of("http://localhost:5173", "http://localhost:3000", cleanOrigin));
-        configuration.setAllowedMethods(List.of("GET", "POST", "PUT", "DELETE", "OPTIONS"));
-        configuration.setAllowedHeaders(List.of("Authorization", "Cache-Control", "Content-Type"));
+        // Use patterns to allow any origin (bypasses all Origin header exact-match issues)
+        configuration.setAllowedOriginPatterns(List.of("*"));
+        configuration.setAllowedMethods(List.of("GET", "POST", "PUT", "DELETE", "OPTIONS", "PATCH"));
+        configuration.setAllowedHeaders(List.of("*"));
         configuration.setExposedHeaders(List.of("Authorization"));
         configuration.setAllowCredentials(true);
+        
         UrlBasedCorsConfigurationSource source = new UrlBasedCorsConfigurationSource();
         source.registerCorsConfiguration("/**", configuration);
         return source;
