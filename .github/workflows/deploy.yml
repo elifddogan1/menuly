@@ -60,6 +60,9 @@ jobs:
           script: |
             cd /home/${{ secrets.VM_USER }}/menuly
             
+            # Fetch latest docker-compose.yaml and configuration changes
+            git pull origin main
+            
             # Pull the latest images from GHCR
             docker compose pull
             
