@@ -1,13 +1,21 @@
 package com.menuly.api.common.seeder;
 
-import org.springframework.boot.CommandLineRunner; // Gerekirse
+import java.math.BigDecimal;
+import java.util.UUID;
+import org.springframework.boot.CommandLineRunner;
 import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.stereotype.Component;
 import org.springframework.transaction.annotation.Transactional;
 
 import com.menuly.api.tenant.entity.Tenant;
+import com.menuly.api.tenant.entity.Table;
 import com.menuly.api.tenant.entity.enums.PaymentFlowType;
 import com.menuly.api.tenant.repository.TenantRepository;
+import com.menuly.api.tenant.repository.TableRepository;
+import com.menuly.api.catalog.entity.Category;
+import com.menuly.api.catalog.entity.Product;
+import com.menuly.api.catalog.repository.CategoryRepository;
+import com.menuly.api.catalog.repository.ProductRepository;
 import com.menuly.api.user.entity.User;
 import com.menuly.api.user.entity.enums.Role;
 import com.menuly.api.user.repository.UserRepository;
@@ -17,13 +25,22 @@ public class DataSeeder implements CommandLineRunner {
 
     private final UserRepository userRepository;
     private final TenantRepository tenantRepository;
+    private final TableRepository tableRepository;
+    private final CategoryRepository categoryRepository;
+    private final ProductRepository productRepository;
     private final PasswordEncoder passwordEncoder;
 
     public DataSeeder(UserRepository userRepository, 
                       TenantRepository tenantRepository, 
+                      TableRepository tableRepository,
+                      CategoryRepository categoryRepository,
+                      ProductRepository productRepository,
                       PasswordEncoder passwordEncoder) {
         this.userRepository = userRepository;
         this.tenantRepository = tenantRepository;
+        this.tableRepository = tableRepository;
+        this.categoryRepository = categoryRepository;
+        this.productRepository = productRepository;
         this.passwordEncoder = passwordEncoder;
     }
 
@@ -41,6 +58,7 @@ public class DataSeeder implements CommandLineRunner {
                 .slug("test-store")
                 .paymentFlowType(PaymentFlowType.CASH)
                 .isActive(true)
+                .settingsPassword("1234")
                 .build();
 
         tenantRepository.save(tenant);
@@ -64,7 +82,97 @@ public class DataSeeder implements CommandLineRunner {
                 .build();
 
         userRepository.save(tenantUser);        
+
+        // Seed Tables
+        for (int i = 1; i <= 8; i++) {
+            Table table = Table.builder()
+                    .tenantId(tenant.getId())
+                    .tableNo("Masa " + i)
+                    .qrHash(UUID.randomUUID().toString())
+                    .build();
+            tableRepository.save(table);
+        }
+
+        // Seed Categories
+        Category catStarters = Category.builder()
+                .tenantId(tenant.getId())
+                .name("Başlangıçlar")
+                .displayOrder(1)
+                .build();
+        Category catMains = Category.builder()
+                .tenantId(tenant.getId())
+                .name("Ana Yemekler")
+                .displayOrder(2)
+                .build();
+        Category catDrinks = Category.builder()
+                .tenantId(tenant.getId())
+                .name("İçecekler")
+                .displayOrder(3)
+                .build();
+
+        categoryRepository.save(catStarters);
+        categoryRepository.save(catMains);
+        categoryRepository.save(catDrinks);
+
+        // Seed Products
+        Product p1 = Product.builder()
+                .tenantId(tenant.getId())
+                .category(catStarters)
+                .name("Günün Çorbası")
+                .description("Sıcak ve lezzetli günlük ev çorbası.")
+                .price(new BigDecimal("120.00"))
+                .isAvailable(true)
+                .build();
+        Product p2 = Product.builder()
+                .tenantId(tenant.getId())
+                .category(catStarters)
+                .name("Patates Kızartması")
+                .description("Çıtır patates dilimleri, sos eşliğinde.")
+                .price(new BigDecimal("150.00"))
+                .isAvailable(true)
+                .build();
+
+        Product p3 = Product.builder()
+                .tenantId(tenant.getId())
+                .category(catMains)
+                .name("Kasap Köfte")
+                .description("Izgara köfte, pilav ve közlenmiş biber ile.")
+                .price(new BigDecimal("350.00"))
+                .isAvailable(true)
+                .build();
+        Product p4 = Product.builder()
+                .tenantId(tenant.getId())
+                .category(catMains)
+                .name("Tavuk Şiş")
+                .description("Marine edilmiş tavuk göğsü, garnitür ile.")
+                .price(new BigDecimal("310.00"))
+                .isAvailable(true)
+                .build();
+
+        Product p5 = Product.builder()
+                .tenantId(tenant.getId())
+                .category(catDrinks)
+                .name("Kola")
+                .description("Kutu soğuk içecek.")
+                .price(new BigDecimal("60.00"))
+                .isAvailable(true)
+                .build();
+        Product p6 = Product.builder()
+                .tenantId(tenant.getId())
+                .category(catDrinks)
+                .name("Ayran")
+                .description("Doğal ve taze yayık ayranı.")
+                .price(new BigDecimal("40.00"))
+                .isAvailable(true)
+                .build();
+
+        productRepository.save(p1);
+        productRepository.save(p2);
+        productRepository.save(p3);
+        productRepository.save(p4);
+        productRepository.save(p5);
+        productRepository.save(p6);
         
-        System.out.println(">>> Demo veriler başarıyla veritabanına yazıldı!");
+        System.out.println(">>> Demo veriler (Masalar, Kategoriler, Ürünler) başarıyla veritabanına yazıldı!");
     }
 }
