@@ -2,20 +2,21 @@ package com.menuly.api.common.seeder;
 
 import java.math.BigDecimal;
 import java.util.UUID;
+
 import org.springframework.boot.CommandLineRunner;
 import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.stereotype.Component;
 import org.springframework.transaction.annotation.Transactional;
 
-import com.menuly.api.tenant.entity.Tenant;
-import com.menuly.api.tenant.entity.Table;
-import com.menuly.api.tenant.entity.enums.PaymentFlowType;
-import com.menuly.api.tenant.repository.TenantRepository;
-import com.menuly.api.tenant.repository.TableRepository;
-import com.menuly.api.catalog.entity.Category;
 import com.menuly.api.catalog.entity.Product;
-import com.menuly.api.catalog.repository.CategoryRepository;
+import com.menuly.api.catalog.infrastructure.persistence.entity.CategoryJpaEntity;
+import com.menuly.api.catalog.infrastructure.persistence.repository.SpringDataCategoryRepository;
 import com.menuly.api.catalog.repository.ProductRepository;
+import com.menuly.api.tenant.entity.Table;
+import com.menuly.api.tenant.entity.Tenant;
+import com.menuly.api.tenant.entity.enums.PaymentFlowType;
+import com.menuly.api.tenant.repository.TableRepository;
+import com.menuly.api.tenant.repository.TenantRepository;
 import com.menuly.api.user.entity.User;
 import com.menuly.api.user.entity.enums.Role;
 import com.menuly.api.user.repository.UserRepository;
@@ -26,14 +27,14 @@ public class DataSeeder implements CommandLineRunner {
     private final UserRepository userRepository;
     private final TenantRepository tenantRepository;
     private final TableRepository tableRepository;
-    private final CategoryRepository categoryRepository;
+    private final SpringDataCategoryRepository categoryRepository;
     private final ProductRepository productRepository;
     private final PasswordEncoder passwordEncoder;
 
     public DataSeeder(UserRepository userRepository, 
                       TenantRepository tenantRepository, 
                       TableRepository tableRepository,
-                      CategoryRepository categoryRepository,
+                      SpringDataCategoryRepository categoryRepository,
                       ProductRepository productRepository,
                       PasswordEncoder passwordEncoder) {
         this.userRepository = userRepository;
@@ -93,18 +94,18 @@ public class DataSeeder implements CommandLineRunner {
             tableRepository.save(table);
         }
 
-        // Seed Categories
-        Category catStarters = Category.builder()
+        // Seed Categories (Yeni CategoryJpaEntity kullanılıyor)
+        CategoryJpaEntity catStarters = CategoryJpaEntity.builder()
                 .tenantId(tenant.getId())
                 .name("Başlangıçlar")
                 .displayOrder(1)
                 .build();
-        Category catMains = Category.builder()
+        CategoryJpaEntity catMains = CategoryJpaEntity.builder()
                 .tenantId(tenant.getId())
                 .name("Ana Yemekler")
                 .displayOrder(2)
                 .build();
-        Category catDrinks = Category.builder()
+        CategoryJpaEntity catDrinks = CategoryJpaEntity.builder()
                 .tenantId(tenant.getId())
                 .name("İçecekler")
                 .displayOrder(3)

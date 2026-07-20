@@ -1,19 +1,21 @@
 package com.menuly.api.catalog.mapper;
 
-import com.menuly.api.catalog.entity.Category;
-import com.menuly.api.catalog.entity.Product;
-import com.menuly.api.catalog.v1.dto.ProductOptionResponse;
-import com.menuly.api.catalog.v1.dto.ProductRequest;
-import com.menuly.api.catalog.v1.dto.ProductResponse;
-import org.springframework.stereotype.Component;
 import java.util.Collections;
 import java.util.List;
 import java.util.UUID;
 
+import org.springframework.stereotype.Component;
+
+import com.menuly.api.catalog.entity.Product;
+import com.menuly.api.catalog.infrastructure.persistence.entity.CategoryJpaEntity;
+import com.menuly.api.catalog.v1.dto.ProductOptionResponse;
+import com.menuly.api.catalog.v1.dto.ProductRequest;
+import com.menuly.api.catalog.v1.dto.ProductResponse;
+
 @Component
 public class ProductMapper {
 
-    public Product toEntity(UUID tenantId, Category category, ProductRequest.Create request) {
+    public Product toEntity(UUID tenantId, CategoryJpaEntity category, ProductRequest.Create request) {
         if (request == null) {
             return null;
         }
