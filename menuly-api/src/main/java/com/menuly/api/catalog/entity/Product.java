@@ -1,11 +1,7 @@
 package com.menuly.api.catalog.entity;
 
-
 import java.math.BigDecimal;
-
-import com.menuly.api.catalog.infrastructure.persistence.entity.CategoryJpaEntity;
 import com.menuly.api.common.entity.TenantBaseEntity;
-
 import jakarta.persistence.Column;
 import jakarta.persistence.Entity;
 import jakarta.persistence.FetchType;
@@ -13,6 +9,7 @@ import jakarta.persistence.Index;
 import jakarta.persistence.JoinColumn;
 import jakarta.persistence.ManyToOne;
 import lombok.AllArgsConstructor;
+import lombok.Builder;
 import lombok.Getter;
 import lombok.NoArgsConstructor;
 import lombok.Setter;
@@ -32,7 +29,7 @@ public class Product extends TenantBaseEntity {
 
     @ManyToOne(fetch = FetchType.LAZY)
     @JoinColumn(name = "category_id", nullable = false)
-    private CategoryJpaEntity category;
+    private Category category;
 
     @Column(name = "name", nullable = false, length = 255)
     private String name;
@@ -46,7 +43,7 @@ public class Product extends TenantBaseEntity {
     @Column(name = "image_url", length = 512)
     private String imageUrl;
 
-    @lombok.Builder.Default
+    @Builder.Default
     @Column(name = "is_available", nullable = false)
     private boolean isAvailable = true;
 }

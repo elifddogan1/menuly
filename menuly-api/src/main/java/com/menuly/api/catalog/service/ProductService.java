@@ -1,20 +1,13 @@
 package com.menuly.api.catalog.service;
 
-import java.util.List;
-import java.util.UUID;
-import java.util.stream.Collectors;
-
-import org.springframework.stereotype.Service;
-import org.springframework.transaction.annotation.Transactional;
-
+import com.menuly.api.catalog.entity.Category;
 import com.menuly.api.catalog.entity.Product;
 import com.menuly.api.catalog.entity.ProductOption;
 import com.menuly.api.catalog.entity.ProductOptionValue;
-import com.menuly.api.catalog.infrastructure.persistence.entity.CategoryJpaEntity;
-import com.menuly.api.catalog.infrastructure.persistence.repository.SpringDataCategoryRepository;
 import com.menuly.api.catalog.mapper.ProductMapper;
 import com.menuly.api.catalog.mapper.ProductOptionMapper;
 import com.menuly.api.catalog.mapper.ProductOptionValueMapper;
+import com.menuly.api.catalog.repository.CategoryRepository;
 import com.menuly.api.catalog.repository.ProductOptionRepository;
 import com.menuly.api.catalog.repository.ProductOptionValueRepository;
 import com.menuly.api.catalog.repository.ProductRepository;
@@ -24,9 +17,13 @@ import com.menuly.api.catalog.v1.dto.ProductRequest;
 import com.menuly.api.catalog.v1.dto.ProductResponse;
 import com.menuly.api.security.TenantContextHolder;
 import com.menuly.api.tenant.repository.TenantRepository;
-
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
+import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
+import java.util.List;
+import java.util.UUID;
+import java.util.stream.Collectors;
 
 @Slf4j
 @Service
@@ -35,7 +32,7 @@ import lombok.extern.slf4j.Slf4j;
 public class ProductService {
 
     private final ProductRepository productRepository;
-    private final SpringDataCategoryRepository categoryRepository;
+    private final CategoryRepository categoryRepository;
     private final ProductOptionRepository productOptionRepository;
     private final ProductOptionValueRepository productOptionValueRepository;
     private final TenantRepository tenantRepository;
@@ -56,7 +53,7 @@ public class ProductService {
             throw new RuntimeException("Tenant not found with id: " + tenantId);
         }
 
-        CategoryJpaEntity category = categoryRepository.findByIdAndTenantIdAndIsDeletedFalse(request.getCategoryId(), tenantId)
+        Category category = categoryRepository.findByIdAndTenantIdAndIsDeletedFalse(request.getCategoryId(), tenantId)
                 .orElseThrow(() -> new RuntimeException("Category not found with id: " + request.getCategoryId() + " for tenant: " + tenantId));
 
         Product product = productMapper.toEntity(tenantId, category, request);
@@ -110,7 +107,7 @@ public class ProductService {
         Product product = productRepository.findByIdAndTenantIdAndIsDeletedFalse(id, tenantId)
                 .orElseThrow(() -> new RuntimeException("Product not found with id: " + id + " for tenant: " + tenantId));
 
-        CategoryJpaEntity category = categoryRepository.findByIdAndTenantIdAndIsDeletedFalse(request.getCategoryId(), tenantId)
+        Category category = categoryRepository.findByIdAndTenantIdAndIsDeletedFalse(request.getCategoryId(), tenantId)
                 .orElseThrow(() -> new RuntimeException("Category not found with id: " + request.getCategoryId() + " for tenant: " + tenantId));
 
         product.setCategory(category);
