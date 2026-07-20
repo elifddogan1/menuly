@@ -1,31 +1,27 @@
-package com.menuly.api.catalog.application;
+package com.menuly.api.catalog.service;
 
-import java.util.List;
-import java.util.UUID;
-import java.util.stream.Collectors;
-
-import org.springframework.stereotype.Service;
-import org.springframework.transaction.annotation.Transactional;
-import org.springframework.util.StringUtils;
-
-import com.menuly.api.catalog.domain.model.Category;
-import com.menuly.api.catalog.domain.repository.CategoryRepository;
+import com.menuly.api.catalog.entity.Category;
 import com.menuly.api.catalog.mapper.CategoryMapper;
+import com.menuly.api.catalog.repository.CategoryRepository;
 import com.menuly.api.catalog.v1.dto.CategoryRequest;
 import com.menuly.api.catalog.v1.dto.CategoryResponse;
 import com.menuly.api.security.TenantContextHolder;
 import com.menuly.api.tenant.repository.TenantRepository;
-
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
+import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
+import java.util.List;
+import java.util.UUID;
+import java.util.stream.Collectors;
 
 @Slf4j
 @Service
 @RequiredArgsConstructor
 @Transactional(readOnly = true)
-public class CategoryApplicationService {
+public class CategoryService {
 
-    private final CategoryRepository categoryRepository; // Domain Interface
+    private final CategoryRepository categoryRepository;
     private final TenantRepository tenantRepository;
     private final CategoryMapper categoryMapper;
 
@@ -37,14 +33,12 @@ public class CategoryApplicationService {
     public CategoryResponse.Detail createCategory(CategoryRequest.Create request) {
         UUID tenantId = TenantContextHolder.getTenantId();
         log.info("Creating category for tenantId (from context): {}, name: {}", tenantId, request.getName());
-
+        
         if (!tenantRepository.existsById(tenantId)) {
             throw new RuntimeException("Tenant not found with id: " + tenantId);
         }
 
-        // Domain Model Yaratılıyor (İş Kuralı Çalışır)
-        Category category = new Category(tenantId, request.getName(), request.getDisplayOrder());
-        
+        Category category = categoryMapper.toEntity(tenantId, request);
         Category savedCategory = categoryRepository.save(category);
         return categoryMapper.toDetail(savedCategory);
     }
@@ -52,8 +46,7 @@ public class CategoryApplicationService {
     public CategoryResponse.Detail getCategoryByIdForTenant(UUID id) {
         UUID tenantId = TenantContextHolder.getTenantId();
         log.info("Fetching category by id: {} for tenantId (from context): {}", id, tenantId);
-        
-        Category category = categoryRepository.findByIdAndTenantId(id, tenantId)
+        Category category = categoryRepository.findByIdAndTenantIdAndIsDeletedFalse(id, tenantId)
                 .orElseThrow(() -> new RuntimeException("Category not found with id: " + id + " for tenant: " + tenantId));
         return categoryMapper.toDetail(category);
     }
@@ -61,20 +54,27 @@ public class CategoryApplicationService {
     public List<CategoryResponse.Detail> getCategoriesForTenant(CategoryRequest.Search search) {
         UUID tenantId = TenantContextHolder.getTenantId();
         log.info("Fetching categories for tenantId (from context): {} with search criteria", tenantId);
-        
-        return getCategoriesInternal(tenantId, search);
+        List<Category> categories;
+        if (search != null && org.springframework.util.StringUtils.hasText(search.getName())) {
+            categories = categoryRepository.searchCategories(tenantId, search.getName());
+        } else {
+            categories = categoryRepository.findByTenantIdAndIsDeletedFalseOrderByDisplayOrderAsc(tenantId);
+        }
+        return categories.stream()
+                .map(categoryMapper::toDetail)
+                .collect(Collectors.toList());
     }
 
     @Transactional
     public CategoryResponse.Detail updateCategory(UUID id, CategoryRequest.Update request) {
         UUID tenantId = TenantContextHolder.getTenantId();
         log.info("Updating category with id: {} for tenantId (from context): {}", id, tenantId);
-
-        Category category = categoryRepository.findByIdAndTenantId(id, tenantId)
+        
+        Category category = categoryRepository.findByIdAndTenantIdAndIsDeletedFalse(id, tenantId)
                 .orElseThrow(() -> new RuntimeException("Category not found with id: " + id + " for tenant: " + tenantId));
 
-        // İş davranışı çağrılıyor (Setter yığını yerine)
-        category.updateDetails(request.getName(), request.getDisplayOrder());
+        category.setName(request.getName());
+        category.setDisplayOrder(request.getDisplayOrder());
 
         Category updatedCategory = categoryRepository.save(category);
         return categoryMapper.toDetail(updatedCategory);
@@ -84,12 +84,11 @@ public class CategoryApplicationService {
     public void deleteCategory(UUID id) {
         UUID tenantId = TenantContextHolder.getTenantId();
         log.info("Soft deleting category with id: {} for tenantId (from context): {}", id, tenantId);
-
-        Category category = categoryRepository.findByIdAndTenantId(id, tenantId)
+        
+        Category category = categoryRepository.findByIdAndTenantIdAndIsDeletedFalse(id, tenantId)
                 .orElseThrow(() -> new RuntimeException("Category not found with id: " + id + " for tenant: " + tenantId));
 
-        // Soft Delete Domain Mantığı
-        category.markAsDeleted();
+        category.setDeleted(true);
         categoryRepository.save(category);
     }
 
@@ -99,23 +98,18 @@ public class CategoryApplicationService {
 
     public CategoryResponse.Detail getCategoryByIdForPublic(UUID tenantId, UUID id) {
         log.info("Public: Fetching category by id: {} for tenantId: {}", id, tenantId);
-        Category category = categoryRepository.findByIdAndTenantId(id, tenantId)
+        Category category = categoryRepository.findByIdAndTenantIdAndIsDeletedFalse(id, tenantId)
                 .orElseThrow(() -> new RuntimeException("Category not found with id: " + id + " for tenant: " + tenantId));
         return categoryMapper.toDetail(category);
     }
 
     public List<CategoryResponse.Detail> getCategoriesForPublic(UUID tenantId, CategoryRequest.Search search) {
         log.info("Public: Fetching categories for tenantId: {}", tenantId);
-        return getCategoriesInternal(tenantId, search);
-    }
-
-    // Ortak Arama Yardımcı Metodu
-    private List<CategoryResponse.Detail> getCategoriesInternal(UUID tenantId, CategoryRequest.Search search) {
         List<Category> categories;
-        if (search != null && StringUtils.hasText(search.getName())) {
-            categories = categoryRepository.searchByTenantIdAndName(tenantId, search.getName());
+        if (search != null && org.springframework.util.StringUtils.hasText(search.getName())) {
+            categories = categoryRepository.searchCategories(tenantId, search.getName());
         } else {
-            categories = categoryRepository.findByTenantIdOrdered(tenantId);
+            categories = categoryRepository.findByTenantIdAndIsDeletedFalseOrderByDisplayOrderAsc(tenantId);
         }
         return categories.stream()
                 .map(categoryMapper::toDetail)
