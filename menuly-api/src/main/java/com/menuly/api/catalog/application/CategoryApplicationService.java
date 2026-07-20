@@ -8,6 +8,7 @@ import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 import org.springframework.util.StringUtils;
 
+import com.menuly.api.catalog.domain.event.CategoryDeletedEvent;
 import com.menuly.api.catalog.domain.model.Category;
 import com.menuly.api.catalog.domain.repository.CategoryRepository;
 import com.menuly.api.catalog.mapper.CategoryMapper;
@@ -18,6 +19,7 @@ import com.menuly.api.tenant.repository.TenantRepository;
 
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
+import org.springframework.context.ApplicationEventPublisher;
 
 @Slf4j
 @Service
@@ -28,6 +30,7 @@ public class CategoryApplicationService {
     private final CategoryRepository categoryRepository; // Domain Interface
     private final TenantRepository tenantRepository;
     private final CategoryMapper categoryMapper;
+    private final ApplicationEventPublisher eventPublisher;
 
     // ==========================================
     // TENANT ADMIN OPERATIONS (Uses Context)
@@ -83,14 +86,18 @@ public class CategoryApplicationService {
     @Transactional
     public void deleteCategory(UUID id) {
         UUID tenantId = TenantContextHolder.getTenantId();
-        log.info("Soft deleting category with id: {} for tenantId (from context): {}", id, tenantId);
-
+        
         Category category = categoryRepository.findByIdAndTenantId(id, tenantId)
-                .orElseThrow(() -> new RuntimeException("Category not found with id: " + id + " for tenant: " + tenantId));
+                .orElseThrow(() -> new RuntimeException("Category not found with id: " + id));
 
-        // Soft Delete Domain Mantığı
+        // Soft delete işlemini gerçekleştiriyoruz
         category.markAsDeleted();
         categoryRepository.save(category);
+
+        log.info("Category marked as deleted: {}, Tenant: {}", id, tenantId);
+
+        // 2. RADYO YAYINI: Olayı fırlatıyoruz!
+        eventPublisher.publishEvent(new CategoryDeletedEvent(id, tenantId));
     }
 
     // ==========================================

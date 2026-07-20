@@ -28,7 +28,7 @@ public class OrderController {
 
     @GetMapping
     public ResponseEntity<List<OrderResponse.Detail>> getOrders(
-            @ModelAttribute OrderRequest.Search search) {
+            @org.springdoc.core.annotations.ParameterObject OrderRequest.Search search) {
         List<OrderResponse.Detail> details = orderService.getOrdersForTenant(search);
         return ResponseEntity.ok(details);
     }

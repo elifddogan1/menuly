@@ -28,7 +28,7 @@ public class PaymentTransactionController {
 
     @GetMapping
     public ResponseEntity<List<PaymentTransactionResponse.Detail>> getTransactions(
-            @ModelAttribute PaymentTransactionRequest.Search search) {
+            @org.springdoc.core.annotations.ParameterObject PaymentTransactionRequest.Search search) {
         List<PaymentTransactionResponse.Detail> details = paymentTransactionService.getTransactionsForTenant(search);
         return ResponseEntity.ok(details);
     }

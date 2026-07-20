@@ -57,6 +57,10 @@ public class Product {
         this.deleted = true;
     }
 
+    public void deactivate() {
+        this.available = false;
+    }
+
     private void validate(UUID categoryId, String name, BigDecimal price, String imageUrl) {
         if (categoryId == null) {
             throw new IllegalArgumentException("Kategori ID boş olamaz.");
