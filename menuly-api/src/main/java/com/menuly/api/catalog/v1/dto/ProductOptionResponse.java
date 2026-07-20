@@ -1,6 +1,6 @@
 package com.menuly.api.catalog.v1.dto;
 
-import com.menuly.api.catalog.entity.enums.ProductOptionType;
+import com.menuly.api.catalog.domain.model.ProductOptionType;
 import lombok.Builder;
 import lombok.Getter;
 import lombok.Setter;

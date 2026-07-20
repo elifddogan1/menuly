@@ -1,7 +1,9 @@
-package com.menuly.api.catalog.entity;
+package com.menuly.api.catalog.infrastructure.persistence.entity;
 
 import java.math.BigDecimal;
+
 import com.menuly.api.common.entity.TenantBaseEntity;
+
 import jakarta.persistence.Column;
 import jakarta.persistence.Entity;
 import jakarta.persistence.FetchType;
@@ -25,11 +27,11 @@ import lombok.experimental.SuperBuilder;
 @NoArgsConstructor
 @AllArgsConstructor
 @SuperBuilder
-public class ProductOptionValue extends TenantBaseEntity {
+public class ProductOptionValueJpaEntity extends TenantBaseEntity {
 
     @ManyToOne(fetch = FetchType.LAZY)
     @JoinColumn(name = "option_id", nullable = false)
-    private ProductOption option;
+    private ProductOptionJpaEntity option;
 
     @Column(name = "name", nullable = false, length = 150)
     private String name;

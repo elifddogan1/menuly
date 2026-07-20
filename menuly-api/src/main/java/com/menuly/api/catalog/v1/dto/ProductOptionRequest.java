@@ -1,6 +1,6 @@
 package com.menuly.api.catalog.v1.dto;
 
-import com.menuly.api.catalog.entity.enums.ProductOptionType;
+import com.menuly.api.catalog.domain.model.ProductOptionType;
 import jakarta.validation.constraints.NotBlank;
 import jakarta.validation.constraints.NotNull;
 import lombok.Getter;

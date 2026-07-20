@@ -1,9 +1,7 @@
-package com.menuly.api.catalog.entity;
-
+package com.menuly.api.catalog.infrastructure.persistence.entity;
 
 import java.math.BigDecimal;
 
-import com.menuly.api.catalog.infrastructure.persistence.entity.CategoryJpaEntity;
 import com.menuly.api.common.entity.TenantBaseEntity;
 
 import jakarta.persistence.Column;
@@ -28,7 +26,7 @@ import lombok.experimental.SuperBuilder;
 @NoArgsConstructor
 @AllArgsConstructor
 @SuperBuilder
-public class Product extends TenantBaseEntity {
+public class ProductJpaEntity extends TenantBaseEntity {
 
     @ManyToOne(fetch = FetchType.LAZY)
     @JoinColumn(name = "category_id", nullable = false)

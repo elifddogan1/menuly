@@ -1,6 +1,6 @@
-package com.menuly.api.catalog.entity;
+package com.menuly.api.catalog.infrastructure.persistence.entity;
 
-import com.menuly.api.catalog.entity.enums.ProductOptionType;
+import com.menuly.api.catalog.domain.model.ProductOptionType;
 import com.menuly.api.common.entity.TenantBaseEntity;
 
 import jakarta.persistence.Column;
@@ -28,11 +28,11 @@ import lombok.experimental.SuperBuilder;
 @NoArgsConstructor
 @AllArgsConstructor
 @SuperBuilder
-public class ProductOption extends TenantBaseEntity {
+public class ProductOptionJpaEntity extends TenantBaseEntity {
 
     @ManyToOne(fetch = FetchType.LAZY)
     @JoinColumn(name = "product_id", nullable = false)
-    private Product product;
+    private ProductJpaEntity product;
 
     @Column(name = "title", nullable = false, length = 150)
     private String title;

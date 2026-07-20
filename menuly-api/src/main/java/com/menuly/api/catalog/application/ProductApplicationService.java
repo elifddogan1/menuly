@@ -1,4 +1,4 @@
-package com.menuly.api.catalog.service;
+package com.menuly.api.catalog.application;
 
 import java.util.List;
 import java.util.UUID;
@@ -6,18 +6,19 @@ import java.util.stream.Collectors;
 
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
+import org.springframework.util.StringUtils;
 
-import com.menuly.api.catalog.entity.Product;
-import com.menuly.api.catalog.entity.ProductOption;
-import com.menuly.api.catalog.entity.ProductOptionValue;
-import com.menuly.api.catalog.infrastructure.persistence.entity.CategoryJpaEntity;
-import com.menuly.api.catalog.infrastructure.persistence.repository.SpringDataCategoryRepository;
+import com.menuly.api.catalog.domain.model.Category;
+import com.menuly.api.catalog.domain.model.Product;
+import com.menuly.api.catalog.domain.model.ProductOption;
+import com.menuly.api.catalog.domain.model.ProductOptionValue;
+import com.menuly.api.catalog.domain.repository.CategoryRepository;
+import com.menuly.api.catalog.domain.repository.ProductOptionRepository;
+import com.menuly.api.catalog.domain.repository.ProductOptionValueRepository;
+import com.menuly.api.catalog.domain.repository.ProductRepository;
 import com.menuly.api.catalog.mapper.ProductMapper;
 import com.menuly.api.catalog.mapper.ProductOptionMapper;
 import com.menuly.api.catalog.mapper.ProductOptionValueMapper;
-import com.menuly.api.catalog.repository.ProductOptionRepository;
-import com.menuly.api.catalog.repository.ProductOptionValueRepository;
-import com.menuly.api.catalog.repository.ProductRepository;
 import com.menuly.api.catalog.v1.dto.ProductOptionResponse;
 import com.menuly.api.catalog.v1.dto.ProductOptionValueResponse;
 import com.menuly.api.catalog.v1.dto.ProductRequest;
@@ -32,10 +33,10 @@ import lombok.extern.slf4j.Slf4j;
 @Service
 @RequiredArgsConstructor
 @Transactional(readOnly = true)
-public class ProductService {
+public class ProductApplicationService {
 
     private final ProductRepository productRepository;
-    private final SpringDataCategoryRepository categoryRepository;
+    private final CategoryRepository categoryRepository;
     private final ProductOptionRepository productOptionRepository;
     private final ProductOptionValueRepository productOptionValueRepository;
     private final TenantRepository tenantRepository;
@@ -56,50 +57,33 @@ public class ProductService {
             throw new RuntimeException("Tenant not found with id: " + tenantId);
         }
 
-        CategoryJpaEntity category = categoryRepository.findByIdAndTenantIdAndIsDeletedFalse(request.getCategoryId(), tenantId)
+        Category category = categoryRepository.findByIdAndTenantId(request.getCategoryId(), tenantId)
                 .orElseThrow(() -> new RuntimeException("Category not found with id: " + request.getCategoryId() + " for tenant: " + tenantId));
 
-        Product product = productMapper.toEntity(tenantId, category, request);
+        Product product = new Product(tenantId, category.getId(), request.getName(), request.getDescription(), request.getPrice(), request.getImageUrl());
         Product savedProduct = productRepository.save(product);
-        return productMapper.toDetail(savedProduct);
+        return productMapper.toDetail(savedProduct, category.getName());
     }
 
     public ProductResponse.Detail getProductByIdForTenant(UUID id) {
         UUID tenantId = TenantContextHolder.getTenantId();
         log.info("Fetching product by id: {} for tenantId (from context): {}", id, tenantId);
-        Product product = productRepository.findByIdAndTenantIdAndIsDeletedFalse(id, tenantId)
+        
+        Product product = productRepository.findByIdAndTenantId(id, tenantId)
                 .orElseThrow(() -> new RuntimeException("Product not found with id: " + id + " for tenant: " + tenantId));
 
+        Category category = categoryRepository.findByIdAndTenantId(product.getCategoryId(), tenantId)
+                .orElseThrow(() -> new RuntimeException("Category not found with id: " + product.getCategoryId() + " for tenant: " + tenantId));
+
         List<ProductOptionResponse.Detail> optionDetails = getProductOptionsWithValues(tenantId, id);
-        return productMapper.toDetail(product, optionDetails);
+        return productMapper.toDetail(product, category.getName(), optionDetails);
     }
 
     public List<ProductResponse.Detail> getProductsForTenant(ProductRequest.Search search) {
         UUID tenantId = TenantContextHolder.getTenantId();
         log.info("Fetching products for tenantId (from context): {} with search criteria", tenantId);
-        List<Product> products;
-        if (search != null && (search.getCategoryId() != null || 
-                               org.springframework.util.StringUtils.hasText(search.getName()) || 
-                               search.getMinPrice() != null || 
-                               search.getMaxPrice() != null || 
-                               search.getIsAvailable() != null)) {
-            products = productRepository.searchProducts(
-                    tenantId,
-                    search.getCategoryId(),
-                    search.getName(),
-                    search.getMinPrice(),
-                    search.getMaxPrice(),
-                    search.getIsAvailable()
-            );
-        } else {
-            products = productRepository.findByTenantIdAndIsDeletedFalse(tenantId);
-        }
-        return products.stream()
-                .map(product -> {
-                    List<ProductOptionResponse.Detail> optionDetails = getProductOptionsWithValues(tenantId, product.getId());
-                    return productMapper.toDetail(product, optionDetails);
-                })
-                .collect(Collectors.toList());
+        
+        return getProductsInternal(tenantId, search);
     }
 
     @Transactional
@@ -107,21 +91,17 @@ public class ProductService {
         UUID tenantId = TenantContextHolder.getTenantId();
         log.info("Updating product with id: {} for tenantId (from context): {}", id, tenantId);
 
-        Product product = productRepository.findByIdAndTenantIdAndIsDeletedFalse(id, tenantId)
+        Product product = productRepository.findByIdAndTenantId(id, tenantId)
                 .orElseThrow(() -> new RuntimeException("Product not found with id: " + id + " for tenant: " + tenantId));
 
-        CategoryJpaEntity category = categoryRepository.findByIdAndTenantIdAndIsDeletedFalse(request.getCategoryId(), tenantId)
+        Category category = categoryRepository.findByIdAndTenantId(request.getCategoryId(), tenantId)
                 .orElseThrow(() -> new RuntimeException("Category not found with id: " + request.getCategoryId() + " for tenant: " + tenantId));
 
-        product.setCategory(category);
-        product.setName(request.getName());
-        product.setDescription(request.getDescription());
-        product.setPrice(request.getPrice());
-        product.setImageUrl(request.getImageUrl());
-        product.setAvailable(request.getIsAvailable());
-
+        product.updateDetails(category.getId(), request.getName(), request.getDescription(), request.getPrice(), request.getImageUrl(), request.getIsAvailable());
         Product updatedProduct = productRepository.save(product);
-        return productMapper.toDetail(updatedProduct);
+        
+        List<ProductOptionResponse.Detail> optionDetails = getProductOptionsWithValues(tenantId, id);
+        return productMapper.toDetail(updatedProduct, category.getName(), optionDetails);
     }
 
     @Transactional
@@ -129,10 +109,10 @@ public class ProductService {
         UUID tenantId = TenantContextHolder.getTenantId();
         log.info("Soft deleting product with id: {} for tenantId (from context): {}", id, tenantId);
 
-        Product product = productRepository.findByIdAndTenantIdAndIsDeletedFalse(id, tenantId)
+        Product product = productRepository.findByIdAndTenantId(id, tenantId)
                 .orElseThrow(() -> new RuntimeException("Product not found with id: " + id + " for tenant: " + tenantId));
 
-        product.setDeleted(true);
+        product.markAsDeleted();
         productRepository.save(product);
     }
 
@@ -142,18 +122,27 @@ public class ProductService {
 
     public ProductResponse.Detail getProductByIdForPublic(UUID tenantId, UUID id) {
         log.info("Public: Fetching product by id: {} for tenantId: {}", id, tenantId);
-        Product product = productRepository.findByIdAndTenantIdAndIsDeletedFalse(id, tenantId)
+        
+        Product product = productRepository.findByIdAndTenantId(id, tenantId)
                 .orElseThrow(() -> new RuntimeException("Product not found with id: " + id + " for tenant: " + tenantId));
 
+        Category category = categoryRepository.findByIdAndTenantId(product.getCategoryId(), tenantId)
+                .orElseThrow(() -> new RuntimeException("Category not found with id: " + product.getCategoryId() + " for tenant: " + tenantId));
+
         List<ProductOptionResponse.Detail> optionDetails = getProductOptionsWithValues(tenantId, id);
-        return productMapper.toDetail(product, optionDetails);
+        return productMapper.toDetail(product, category.getName(), optionDetails);
     }
 
     public List<ProductResponse.Detail> getProductsForPublic(UUID tenantId, ProductRequest.Search search) {
         log.info("Public: Fetching products for tenantId: {}", tenantId);
+        return getProductsInternal(tenantId, search);
+    }
+
+    // Common query helper
+    private List<ProductResponse.Detail> getProductsInternal(UUID tenantId, ProductRequest.Search search) {
         List<Product> products;
         if (search != null && (search.getCategoryId() != null || 
-                               org.springframework.util.StringUtils.hasText(search.getName()) || 
+                               StringUtils.hasText(search.getName()) || 
                                search.getMinPrice() != null || 
                                search.getMaxPrice() != null || 
                                search.getIsAvailable() != null)) {
@@ -166,21 +155,23 @@ public class ProductService {
                     search.getIsAvailable()
             );
         } else {
-            products = productRepository.findByTenantIdAndIsDeletedFalse(tenantId);
+            products = productRepository.findByTenantId(tenantId);
         }
         return products.stream()
                 .map(product -> {
+                    Category category = categoryRepository.findByIdAndTenantId(product.getCategoryId(), tenantId)
+                            .orElseThrow(() -> new RuntimeException("Category not found with id: " + product.getCategoryId() + " for tenant: " + tenantId));
                     List<ProductOptionResponse.Detail> optionDetails = getProductOptionsWithValues(tenantId, product.getId());
-                    return productMapper.toDetail(product, optionDetails);
+                    return productMapper.toDetail(product, category.getName(), optionDetails);
                 })
                 .collect(Collectors.toList());
     }
 
     private List<ProductOptionResponse.Detail> getProductOptionsWithValues(UUID tenantId, UUID productId) {
-        List<ProductOption> options = productOptionRepository.findByProductIdAndTenantIdAndIsDeletedFalse(productId, tenantId);
+        List<ProductOption> options = productOptionRepository.findByProductIdAndTenantId(productId, tenantId);
         return options.stream()
                 .map(option -> {
-                    List<ProductOptionValue> values = productOptionValueRepository.findByOptionIdAndTenantIdAndIsDeletedFalse(option.getId(), tenantId);
+                    List<ProductOptionValue> values = productOptionValueRepository.findByOptionIdAndTenantId(option.getId(), tenantId);
                     List<ProductOptionValueResponse.Detail> valueDetails = values.stream()
                             .map(productOptionValueMapper::toDetail)
                             .collect(Collectors.toList());
