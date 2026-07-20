@@ -1,9 +1,9 @@
 package com.menuly.api.order.facade;
 
-import com.menuly.api.catalog.entity.Product;
-import com.menuly.api.catalog.entity.ProductOptionValue;
-import com.menuly.api.catalog.repository.ProductOptionValueRepository;
-import com.menuly.api.catalog.repository.ProductRepository;
+import com.menuly.api.catalog.infrastructure.persistence.entity.ProductJpaEntity;
+import com.menuly.api.catalog.infrastructure.persistence.entity.ProductOptionValueJpaEntity;
+import com.menuly.api.catalog.infrastructure.persistence.repository.SpringDataProductOptionValueRepository;
+import com.menuly.api.catalog.infrastructure.persistence.repository.SpringDataProductRepository;
 import com.menuly.api.order.entity.Order;
 import com.menuly.api.order.entity.OrderItem;
 import com.menuly.api.order.entity.OrderItemOption;
@@ -31,8 +31,8 @@ public class OrderFacade {
     private final OrderService orderService;
     private final TenantRepository tenantRepository;
     private final TableSessionRepository tableSessionRepository;
-    private final ProductRepository productRepository;
-    private final ProductOptionValueRepository productOptionValueRepository;
+    private final SpringDataProductRepository productRepository;
+    private final SpringDataProductOptionValueRepository productOptionValueRepository;
 
     @Transactional
     public OrderResponse.Detail createOrder(UUID tenantId, OrderRequest.Create request) {
@@ -57,7 +57,7 @@ public class OrderFacade {
         BigDecimal totalAmount = BigDecimal.ZERO;
 
         for (OrderRequest.Item itemReq : request.getItems()) {
-            Product product = productRepository.findByIdAndTenantIdAndIsDeletedFalse(itemReq.getProductId(), tenantId)
+            ProductJpaEntity product = productRepository.findByIdAndTenantIdAndIsDeletedFalse(itemReq.getProductId(), tenantId)
                     .orElseThrow(() -> new RuntimeException("Product not found with id: " + itemReq.getProductId() + " for tenant: " + tenantId));
 
             OrderItem orderItem = OrderItem.builder()
@@ -74,7 +74,7 @@ public class OrderFacade {
 
             if (itemReq.getOptions() != null) {
                 for (OrderRequest.ItemOption optionReq : itemReq.getOptions()) {
-                    ProductOptionValue optionValue = productOptionValueRepository.findByIdAndTenantIdAndIsDeletedFalse(optionReq.getOptionValueId(), tenantId)
+                    ProductOptionValueJpaEntity optionValue = productOptionValueRepository.findByIdAndTenantIdAndIsDeletedFalse(optionReq.getOptionValueId(), tenantId)
                             .orElseThrow(() -> new RuntimeException("Product option value not found with id: " + optionReq.getOptionValueId() + " for tenant: " + tenantId));
 
                     if (optionValue.getOption() == null || optionValue.getOption().getProduct() == null ||

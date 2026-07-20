@@ -8,10 +8,10 @@ import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.stereotype.Component;
 import org.springframework.transaction.annotation.Transactional;
 
-import com.menuly.api.catalog.entity.Product;
 import com.menuly.api.catalog.infrastructure.persistence.entity.CategoryJpaEntity;
+import com.menuly.api.catalog.infrastructure.persistence.entity.ProductJpaEntity;
 import com.menuly.api.catalog.infrastructure.persistence.repository.SpringDataCategoryRepository;
-import com.menuly.api.catalog.repository.ProductRepository;
+import com.menuly.api.catalog.infrastructure.persistence.repository.SpringDataProductRepository;
 import com.menuly.api.tenant.entity.Table;
 import com.menuly.api.tenant.entity.Tenant;
 import com.menuly.api.tenant.entity.enums.PaymentFlowType;
@@ -28,14 +28,14 @@ public class DataSeeder implements CommandLineRunner {
     private final TenantRepository tenantRepository;
     private final TableRepository tableRepository;
     private final SpringDataCategoryRepository categoryRepository;
-    private final ProductRepository productRepository;
+    private final SpringDataProductRepository productRepository;
     private final PasswordEncoder passwordEncoder;
 
     public DataSeeder(UserRepository userRepository, 
                       TenantRepository tenantRepository, 
                       TableRepository tableRepository,
                       SpringDataCategoryRepository categoryRepository,
-                      ProductRepository productRepository,
+                      SpringDataProductRepository productRepository,
                       PasswordEncoder passwordEncoder) {
         this.userRepository = userRepository;
         this.tenantRepository = tenantRepository;
@@ -116,7 +116,7 @@ public class DataSeeder implements CommandLineRunner {
         categoryRepository.save(catDrinks);
 
         // Seed Products
-        Product p1 = Product.builder()
+        ProductJpaEntity p1 = ProductJpaEntity.builder()
                 .tenantId(tenant.getId())
                 .category(catStarters)
                 .name("Günün Çorbası")
@@ -124,7 +124,7 @@ public class DataSeeder implements CommandLineRunner {
                 .price(new BigDecimal("120.00"))
                 .isAvailable(true)
                 .build();
-        Product p2 = Product.builder()
+        ProductJpaEntity p2 = ProductJpaEntity.builder()
                 .tenantId(tenant.getId())
                 .category(catStarters)
                 .name("Patates Kızartması")
@@ -133,7 +133,7 @@ public class DataSeeder implements CommandLineRunner {
                 .isAvailable(true)
                 .build();
 
-        Product p3 = Product.builder()
+        ProductJpaEntity p3 = ProductJpaEntity.builder()
                 .tenantId(tenant.getId())
                 .category(catMains)
                 .name("Kasap Köfte")
@@ -141,7 +141,7 @@ public class DataSeeder implements CommandLineRunner {
                 .price(new BigDecimal("350.00"))
                 .isAvailable(true)
                 .build();
-        Product p4 = Product.builder()
+        ProductJpaEntity p4 = ProductJpaEntity.builder()
                 .tenantId(tenant.getId())
                 .category(catMains)
                 .name("Tavuk Şiş")
@@ -150,7 +150,7 @@ public class DataSeeder implements CommandLineRunner {
                 .isAvailable(true)
                 .build();
 
-        Product p5 = Product.builder()
+        ProductJpaEntity p5 = ProductJpaEntity.builder()
                 .tenantId(tenant.getId())
                 .category(catDrinks)
                 .name("Kola")
@@ -158,7 +158,7 @@ public class DataSeeder implements CommandLineRunner {
                 .price(new BigDecimal("60.00"))
                 .isAvailable(true)
                 .build();
-        Product p6 = Product.builder()
+        ProductJpaEntity p6 = ProductJpaEntity.builder()
                 .tenantId(tenant.getId())
                 .category(catDrinks)
                 .name("Ayran")
