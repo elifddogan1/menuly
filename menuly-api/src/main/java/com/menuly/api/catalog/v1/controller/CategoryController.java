@@ -47,7 +47,7 @@ public class CategoryController {
 
     @GetMapping
     public ResponseEntity<List<CategoryResponse.Detail>> getCategories(
-            @ModelAttribute CategoryRequest.Search search) {
+            @org.springdoc.core.annotations.ParameterObject CategoryRequest.Search search) {
         List<CategoryResponse.Detail> details = categoryApplicationService.getCategoriesForTenant(search);
         return ResponseEntity.ok(details);
     }

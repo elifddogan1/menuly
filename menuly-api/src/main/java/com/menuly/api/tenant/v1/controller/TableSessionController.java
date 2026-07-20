@@ -23,7 +23,7 @@ public class TableSessionController {
 
     @GetMapping("/search")
     public ResponseEntity<Page<TableSessionResponse.Detail>> searchSessions(
-            @ModelAttribute TableSessionRequest.Search search) {
+            @org.springdoc.core.annotations.ParameterObject TableSessionRequest.Search search) {
         Page<TableSessionResponse.Detail> details = tableSessionService.searchSessions(search);
         return ResponseEntity.ok(details);
     }

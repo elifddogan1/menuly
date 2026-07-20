@@ -35,7 +35,7 @@ public class PublicCategoryController {
     @GetMapping
     public ResponseEntity<List<CategoryResponse.Detail>> getCategories(
             @PathVariable UUID tenantId,
-            @ModelAttribute CategoryRequest.Search search) {
+            @org.springdoc.core.annotations.ParameterObject CategoryRequest.Search search) {
         List<CategoryResponse.Detail> details = categoryApplicationService.getCategoriesForPublic(tenantId, search);
         return ResponseEntity.ok(details);
     }

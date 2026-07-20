@@ -69,8 +69,17 @@ public class ProductRepositoryAdapter implements ProductRepository {
     }
 
     @Override
+    public List<Product> findByCategoryIdAndTenantId(UUID categoryId, UUID tenantId) {
+        return springDataRepository.findByCategoryIdAndTenantIdAndIsDeletedFalse(categoryId, tenantId)
+                .stream()
+                .map(this::toDomain)
+                .collect(Collectors.toList());
+    }
+
+    @Override
     public List<Product> searchProducts(UUID tenantId, UUID categoryId, String name, BigDecimal minPrice, BigDecimal maxPrice, Boolean isAvailable) {
-        return springDataRepository.searchProducts(tenantId, categoryId, name, minPrice, maxPrice, isAvailable)
+        String searchName = name != null ? "%" + name.toLowerCase() + "%" : null;
+        return springDataRepository.searchProducts(tenantId, categoryId, searchName, minPrice, maxPrice, isAvailable)
                 .stream()
                 .map(this::toDomain)
                 .collect(Collectors.toList());

@@ -116,6 +116,16 @@ public class ProductApplicationService {
         productRepository.save(product);
     }
 
+    @Transactional
+    public void deactivateProductsByCategoryId(UUID categoryId, UUID tenantId) {
+        log.info("Deactivating products for categoryId: {} and tenantId: {}", categoryId, tenantId);
+        List<Product> products = productRepository.findByCategoryIdAndTenantId(categoryId, tenantId);
+        for (Product product : products) {
+            product.deactivate();
+            productRepository.save(product);
+        }
+    }
+
     // ==========================================
     // PUBLIC OPERATIONS (Uses Path Param)
     // ==========================================

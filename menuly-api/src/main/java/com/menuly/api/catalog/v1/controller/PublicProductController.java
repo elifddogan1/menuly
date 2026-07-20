@@ -34,7 +34,7 @@ public class PublicProductController {
     @GetMapping
     public ResponseEntity<List<ProductResponse.Detail>> getProducts(
             @PathVariable UUID tenantId,
-            @ModelAttribute ProductRequest.Search search) {
+            @org.springdoc.core.annotations.ParameterObject ProductRequest.Search search) {
         List<ProductResponse.Detail> details = productService.getProductsForPublic(tenantId, search);
         return ResponseEntity.ok(details);
     }

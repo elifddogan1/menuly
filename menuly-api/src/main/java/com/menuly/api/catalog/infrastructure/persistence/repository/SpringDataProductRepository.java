@@ -17,9 +17,11 @@ public interface SpringDataProductRepository extends JpaRepository<ProductJpaEnt
 
     List<ProductJpaEntity> findByTenantIdAndIsDeletedFalse(UUID tenantId);
 
+    List<ProductJpaEntity> findByCategoryIdAndTenantIdAndIsDeletedFalse(UUID categoryId, UUID tenantId);
+
     @Query("SELECT p FROM ProductJpaEntity p WHERE p.tenantId = :tenantId AND p.isDeleted = false " +
            "AND (:categoryId IS NULL OR p.category.id = :categoryId) " +
-           "AND (:name IS NULL OR LOWER(p.name) LIKE LOWER(CONCAT('%', :name, '%'))) " +
+           "AND (:name IS NULL OR LOWER(p.name) LIKE :name) " +
            "AND (:minPrice IS NULL OR p.price >= :minPrice) " +
            "AND (:maxPrice IS NULL OR p.price <= :maxPrice) " +
            "AND (:isAvailable IS NULL OR p.isAvailable = :isAvailable)")

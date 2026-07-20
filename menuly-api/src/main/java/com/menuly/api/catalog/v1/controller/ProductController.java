@@ -48,7 +48,7 @@ public class ProductController {
 
     @GetMapping
     public ResponseEntity<List<ProductResponse.Detail>> getProducts(
-            @ModelAttribute ProductRequest.Search search) {
+            @org.springdoc.core.annotations.ParameterObject ProductRequest.Search search) {
         List<ProductResponse.Detail> details = productService.getProductsForTenant(search);
         return ResponseEntity.ok(details);
     }
