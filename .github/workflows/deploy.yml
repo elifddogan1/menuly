@@ -2,10 +2,40 @@ name: CI/CD Pipeline
 
 on:
   push:
-    branches: [ main ]
+    branches: [ main, develop ]
+  pull_request:
+    branches: [ develop, main ]
 
 jobs:
+  # ==========================================
+  # 1. AŞAMA: CI (Continuous Integration)
+  # Her push ve PR'da çalışır, canlıya ALMAZ.
+  # ==========================================
+  ci-test:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout code
+        uses: actions/checkout@v4
+
+      - name: Set up JDK 17
+        uses: actions/setup-java@v4
+        with:
+          java-version: '17'
+          distribution: 'temurin'
+          cache: maven
+
+      - name: Build and Test Backend with Maven
+        run: |
+          cd menuly-api
+          mvn clean test
+
+  # ==========================================
+  # 2. AŞAMA: Docker Image Build & Push
+  # Sadece CI başarılıysa VE dal 'main' ise çalışır!
+  # ==========================================
   build-and-push:
+    needs: ci-test
+    if: github.ref == 'refs/heads/main' && github.event_name == 'push'
     runs-on: ubuntu-latest
     permissions:
       contents: read
@@ -47,8 +77,13 @@ jobs:
           cache-from: type=gha
           cache-to: type=gha,mode=max
 
+  # ==========================================
+  # 3. AŞAMA: CD (Continuous Deployment)
+  # Sadece Docker imajları basıldıktan sonra GCP VM'e deploy eder.
+  # ==========================================
   deploy:
     needs: build-and-push
+    if: github.ref == 'refs/heads/main' && github.event_name == 'push'
     runs-on: ubuntu-latest
     steps:
       - name: Deploy to GCP VM via SSH
