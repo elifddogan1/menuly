@@ -40,6 +40,7 @@ cloudinary:
 
 app:
   frontend-base-url: ${FRONTEND_BASE_URL:http://localhost:3000}
+  ml-engine-url: ${ML_ENGINE_URL:http://localhost:5000}
 
 springdoc:
   use-fqn: true
