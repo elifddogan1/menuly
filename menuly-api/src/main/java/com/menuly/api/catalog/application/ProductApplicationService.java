@@ -60,7 +60,15 @@ public class ProductApplicationService {
         Category category = categoryRepository.findByIdAndTenantId(request.getCategoryId(), tenantId)
                 .orElseThrow(() -> new RuntimeException("Category not found with id: " + request.getCategoryId() + " for tenant: " + tenantId));
 
-        Product product = new Product(tenantId, category.getId(), request.getName(), request.getDescription(), request.getPrice(), request.getImageUrl());
+        Product product = new Product(
+                tenantId,
+                category.getId(),
+                request.getName(),
+                request.getDescription(),
+                request.getPrice(),
+                request.getImageUrl(),
+                request.getPreparationComplexity() != null ? request.getPreparationComplexity() : 1
+        );
         Product savedProduct = productRepository.save(product);
         return productMapper.toDetail(savedProduct, category.getName());
     }
@@ -97,7 +105,15 @@ public class ProductApplicationService {
         Category category = categoryRepository.findByIdAndTenantId(request.getCategoryId(), tenantId)
                 .orElseThrow(() -> new RuntimeException("Category not found with id: " + request.getCategoryId() + " for tenant: " + tenantId));
 
-        product.updateDetails(category.getId(), request.getName(), request.getDescription(), request.getPrice(), request.getImageUrl(), request.getIsAvailable());
+        product.updateDetails(
+                category.getId(),
+                request.getName(),
+                request.getDescription(),
+                request.getPrice(),
+                request.getImageUrl(),
+                request.getIsAvailable(),
+                request.getPreparationComplexity() != null ? request.getPreparationComplexity() : product.getPreparationComplexity()
+        );
         Product updatedProduct = productRepository.save(product);
         
         List<ProductOptionResponse.Detail> optionDetails = getProductOptionsWithValues(tenantId, id);
@@ -121,10 +137,12 @@ public class ProductApplicationService {
         log.info("Deactivating products for categoryId: {} and tenantId: {}", categoryId, tenantId);
         List<Product> products = productRepository.findByCategoryIdAndTenantId(categoryId, tenantId);
         for (Product product : products) {
-            product.deactivate();
+            product.markAsDeleted(); // <--- Soft-delete yapar
             productRepository.save(product);
         }
     }
+
+
 
     // ==========================================
     // PUBLIC OPERATIONS (Uses Path Param)

@@ -28,6 +28,8 @@ public final class ProductRequest {
         private String imageUrl;
 
         private Boolean isAvailable;
+
+        private Integer preparationComplexity;
     }
 
     @Getter
@@ -48,6 +50,8 @@ public final class ProductRequest {
 
         @NotNull(message = "Availability status cannot be null")
         private Boolean isAvailable;
+
+        private Integer preparationComplexity;
     }
 
     @Getter

@@ -32,6 +32,7 @@ public class ProductMapper {
                 .imageUrl(product.getImageUrl())
                 .isAvailable(product.isAvailable())
                 .options(options)
+                .preparationComplexity(product.getPreparationComplexity())
                 .build();
     }
 }

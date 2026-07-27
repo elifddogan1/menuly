@@ -26,6 +26,7 @@ public final class ProductResponse {
         private String imageUrl;
         private boolean isAvailable;
         private List<ProductOptionResponse.Detail> options;
+        private int preparationComplexity;
         private OffsetDateTime createdAt;
         private OffsetDateTime updatedAt;
     }

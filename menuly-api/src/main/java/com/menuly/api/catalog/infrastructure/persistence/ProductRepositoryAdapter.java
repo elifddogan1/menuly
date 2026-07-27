@@ -49,6 +49,7 @@ public class ProductRepositoryAdapter implements ProductRepository {
         entity.setImageUrl(product.getImageUrl());
         entity.setAvailable(product.isAvailable());
         entity.setDeleted(product.isDeleted());
+        entity.setPreparationComplexity(product.getPreparationComplexity());
 
         ProductJpaEntity saved = springDataRepository.save(entity);
         return toDomain(saved);
@@ -98,7 +99,8 @@ public class ProductRepositoryAdapter implements ProductRepository {
                 entity.getPrice(),
                 entity.getImageUrl(),
                 entity.isAvailable(),
-                entity.isDeleted()
+                entity.isDeleted(),
+                entity.getPreparationComplexity()
         );
     }
 }
