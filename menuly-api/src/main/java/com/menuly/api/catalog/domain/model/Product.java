@@ -13,10 +13,11 @@ public class Product {
     private String imageUrl;
     private boolean available;
     private boolean deleted;
+    private int preparationComplexity;
 
     // 1. Yeni Ürün Oluştururken Kullanılacak Constructor
-    public Product(UUID tenantId, UUID categoryId, String name, String description, BigDecimal price, String imageUrl) {
-        validate(categoryId, name, price, imageUrl);
+    public Product(UUID tenantId, UUID categoryId, String name, String description, BigDecimal price, String imageUrl, int preparationComplexity) {
+        validate(categoryId, name, price, imageUrl, preparationComplexity);
         this.id = UUID.randomUUID();
         this.tenantId = tenantId;
         this.categoryId = categoryId;
@@ -26,11 +27,12 @@ public class Product {
         this.imageUrl = imageUrl;
         this.available = true;
         this.deleted = false;
+        this.preparationComplexity = preparationComplexity;
     }
 
     // 2. Veritabanından (Adaptörden) Var olan Ürünü Yüklerken Kullanılacak Constructor
-    public Product(UUID id, UUID tenantId, UUID categoryId, String name, String description, BigDecimal price, String imageUrl, boolean available, boolean deleted) {
-        validate(categoryId, name, price, imageUrl);
+    public Product(UUID id, UUID tenantId, UUID categoryId, String name, String description, BigDecimal price, String imageUrl, boolean available, boolean deleted, int preparationComplexity) {
+        validate(categoryId, name, price, imageUrl, preparationComplexity);
         this.id = id;
         this.tenantId = tenantId;
         this.categoryId = categoryId;
@@ -40,17 +42,19 @@ public class Product {
         this.imageUrl = imageUrl;
         this.available = available;
         this.deleted = deleted;
+        this.preparationComplexity = preparationComplexity;
     }
 
     // İş Davranışları
-    public void updateDetails(UUID categoryId, String name, String description, BigDecimal price, String imageUrl, boolean available) {
-        validate(categoryId, name, price, imageUrl);
+    public void updateDetails(UUID categoryId, String name, String description, BigDecimal price, String imageUrl, boolean available, int preparationComplexity) {
+        validate(categoryId, name, price, imageUrl, preparationComplexity);
         this.categoryId = categoryId;
         this.name = name;
         this.description = description;
         this.price = price;
         this.imageUrl = imageUrl;
         this.available = available;
+        this.preparationComplexity = preparationComplexity;
     }
 
     public void markAsDeleted() {
@@ -61,7 +65,7 @@ public class Product {
         this.available = false;
     }
 
-    private void validate(UUID categoryId, String name, BigDecimal price, String imageUrl) {
+    private void validate(UUID categoryId, String name, BigDecimal price, String imageUrl, int preparationComplexity) {
         if (categoryId == null) {
             throw new IllegalArgumentException("Kategori ID boş olamaz.");
         }
@@ -80,6 +84,9 @@ public class Product {
         if (imageUrl != null && imageUrl.length() > 512) {
             throw new IllegalArgumentException("Görsel URL 512 karakterden uzun olamaz.");
         }
+        if (preparationComplexity < 1 || preparationComplexity > 5) {
+            throw new IllegalArgumentException("Hazırlık zorluğu 1 ile 5 arasında olmalıdır.");
+        }
     }
 
     // Getter'lar
@@ -92,4 +99,5 @@ public class Product {
     public String getImageUrl() { return imageUrl; }
     public boolean isAvailable() { return available; }
     public boolean isDeleted() { return deleted; }
+    public int getPreparationComplexity() { return preparationComplexity; }
 }
