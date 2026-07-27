@@ -47,4 +47,9 @@ public class ProductJpaEntity extends TenantBaseEntity {
     @lombok.Builder.Default
     @Column(name = "is_available", nullable = false)
     private boolean isAvailable = true;
+
+        @lombok.Builder.Default
+    @Column(name = "preparation_complexity", nullable = false)
+    private int preparationComplexity = 1;
+
 }

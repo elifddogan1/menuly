@@ -35,6 +35,8 @@ public class OrderMapper {
                 .orderNote(order.getOrderNote())
                 .cancelReason(order.getCancelReason())
                 .orderItems(itemDetails)
+                .estimatedPreparationTime(order.getOrderPrediction() != null 
+                        ? order.getOrderPrediction().getEstimatedPreparationTime() : null)
                 .createdAt(order.getCreatedAt())
                 .updatedAt(order.getUpdatedAt())
                 .build();

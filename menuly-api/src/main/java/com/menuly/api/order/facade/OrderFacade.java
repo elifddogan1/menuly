@@ -4,10 +4,13 @@ import com.menuly.api.catalog.infrastructure.persistence.entity.ProductJpaEntity
 import com.menuly.api.catalog.infrastructure.persistence.entity.ProductOptionValueJpaEntity;
 import com.menuly.api.catalog.infrastructure.persistence.repository.SpringDataProductOptionValueRepository;
 import com.menuly.api.catalog.infrastructure.persistence.repository.SpringDataProductRepository;
+import com.menuly.api.ml.application.MlEngineService;
 import com.menuly.api.order.entity.Order;
+import com.menuly.api.order.entity.OrderPrediction;
 import com.menuly.api.order.entity.OrderItem;
 import com.menuly.api.order.entity.OrderItemOption;
 import com.menuly.api.order.entity.enums.OrderStatus;
+import com.menuly.api.order.repository.OrderRepository;
 import com.menuly.api.order.service.OrderService;
 import com.menuly.api.order.v1.dto.OrderRequest;
 import com.menuly.api.order.v1.dto.OrderResponse;
@@ -33,6 +36,8 @@ public class OrderFacade {
     private final TableSessionRepository tableSessionRepository;
     private final SpringDataProductRepository productRepository;
     private final SpringDataProductOptionValueRepository productOptionValueRepository;
+    private final OrderRepository orderRepository;
+    private final MlEngineService mlEngineService;
 
     @Transactional
     public OrderResponse.Detail createOrder(UUID tenantId, OrderRequest.Create request) {
@@ -55,6 +60,7 @@ public class OrderFacade {
 
         List<OrderItem> orderItems = new ArrayList<>();
         BigDecimal totalAmount = BigDecimal.ZERO;
+        int totalComplexity = 0;
 
         for (OrderRequest.Item itemReq : request.getItems()) {
             ProductJpaEntity product = productRepository.findByIdAndTenantIdAndIsDeletedFalse(itemReq.getProductId(), tenantId)
@@ -100,10 +106,34 @@ public class OrderFacade {
             BigDecimal itemTotal = product.getPrice().add(optionsPrice).multiply(BigDecimal.valueOf(itemReq.getQuantity()));
             totalAmount = totalAmount.add(itemTotal);
             orderItems.add(orderItem);
+
+            // Ürünün zorluk seviyesi ve adet bilgisine göre toplam karmaşıklığı hesapla
+            totalComplexity += product.getPreparationComplexity() * itemReq.getQuantity();
         }
 
         order.setOrderItems(orderItems);
         order.setTotalAmount(totalAmount);
+
+        // ML Engine Tahmin Flow
+        try {
+            long activeOrdersCount = orderRepository.countByTenantIdAndStatusInAndIsDeletedFalse(
+                    tenantId, List.of(OrderStatus.PENDING, OrderStatus.PREPARING));
+
+            List<Double> featuresList = List.of((double) activeOrdersCount, (double) totalComplexity);
+            double predictedMinutes = mlEngineService.predictWaitTime(tenantId, featuresList);
+
+            OrderPrediction prediction = OrderPrediction.builder()
+                    .order(order)
+                    .features(new double[]{(double) activeOrdersCount, (double) totalComplexity})
+                    .estimatedPreparationTime((int) Math.round(predictedMinutes))
+                    .build();
+            
+            order.setOrderPrediction(prediction);
+            log.info("ML Prediction successful. Queue count: {}, Total Complexity: {}, Predicted Wait Time: {} mins",
+                    activeOrdersCount, totalComplexity, prediction.getEstimatedPreparationTime());
+        } catch (Exception e) {
+            log.error("Failed to compute ML prediction for order. Saving order without prediction.", e);
+        }
 
         OrderResponse.Detail savedOrderDetail = orderService.saveOrder(order);
         orderService.recalculateTableSessionTotalAmount(tableSession);
