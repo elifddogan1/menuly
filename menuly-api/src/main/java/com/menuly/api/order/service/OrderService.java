@@ -9,6 +9,7 @@ import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
 import com.menuly.api.order.entity.Order;
+import com.menuly.api.order.entity.enums.OrderStatus;
 import com.menuly.api.order.mapper.OrderMapper;
 import com.menuly.api.order.repository.OrderRepository;
 import com.menuly.api.order.v1.dto.OrderRequest;
@@ -90,6 +91,15 @@ public class OrderService {
         }
         if (request.getCancelReason() != null) {
             order.setCancelReason(request.getCancelReason());
+        }
+
+        // Eğer sipariş tamamlandıysa (READY veya DELIVERED) ve tahmin kaydı varsa, gerçek süreyi hesapla
+        if ((request.getStatus() == OrderStatus.READY || request.getStatus() == OrderStatus.DELIVERED)
+                && order.getOrderPrediction() != null
+                && order.getOrderPrediction().getActualPreparationTime() == null) {
+            
+            long minutes = java.time.Duration.between(order.getCreatedAt(), java.time.OffsetDateTime.now()).toMinutes();
+            order.getOrderPrediction().setActualPreparationTime((int) Math.max(1, minutes));
         }
 
         Order updatedOrder = orderRepository.save(order);

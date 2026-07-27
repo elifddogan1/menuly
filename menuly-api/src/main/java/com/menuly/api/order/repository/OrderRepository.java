@@ -24,4 +24,6 @@ public interface OrderRepository extends JpaRepository<Order, UUID> {
     List<Order> searchOrders(@Param("tenantId") UUID tenantId,
                              @Param("status") OrderStatus status,
                              @Param("tableSessionId") UUID tableSessionId);
+
+    long countByTenantIdAndStatusInAndIsDeletedFalse(UUID tenantId, List<OrderStatus> statuses);
 }

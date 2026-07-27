@@ -26,6 +26,7 @@ public final class OrderResponse {
         private String orderNote;
         private String cancelReason;
         private List<ItemDetail> orderItems;
+        private Integer estimatedPreparationTime;
         private OffsetDateTime createdAt;
         private OffsetDateTime updatedAt;
     }
