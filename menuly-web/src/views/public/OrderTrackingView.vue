@@ -83,6 +83,13 @@ const formattedDate = computed(() => {
   return date.toLocaleTimeString('tr-TR', { hour: '2-digit', minute: '2-digit' });
 });
 
+const formatEstimatedDeliveryTime = (createdAtStr, estimatedPrepTime) => {
+  if (!createdAtStr || !estimatedPrepTime) return '';
+  const date = new Date(createdAtStr);
+  date.setMinutes(date.getMinutes() + estimatedPrepTime);
+  return date.toLocaleTimeString('tr-TR', { hour: '2-digit', minute: '2-digit' });
+};
+
 const getItemTotalPrice = (item) => {
   let price = Number(item.unitPrice || 0);
   if (item.orderItemOptions) {
@@ -181,6 +188,22 @@ const goBackToMenu = () => {
             <span class="w-1.5 h-1.5 rounded-full bg-emerald-400 animate-pulse"></span>
             Canlı Takip
           </span>
+        </div>
+
+        <!-- Estimated Delivery Time Card (If PENDING or PREPARING and estimatedPreparationTime exists) -->
+        <div v-if="(order.status === 'PENDING' || order.status === 'PREPARING') && order.estimatedPreparationTime" class="bg-gradient-to-r from-indigo-50 to-indigo-100/50 border border-indigo-100 rounded-3xl p-5 shadow-sm flex items-center gap-4 animate-fade-in">
+          <div class="w-12 h-12 bg-white text-indigo-600 rounded-2xl flex items-center justify-center shadow-inner border border-indigo-100 shrink-0">
+            <Clock class="w-6 h-6 animate-pulse" />
+          </div>
+          <div class="min-w-0">
+            <div class="text-[10px] font-black text-indigo-500 uppercase tracking-widest mb-0.5">Tahmini Teslimat</div>
+            <div class="text-xl font-black text-slate-900 leading-none mb-1">
+              Saat {{ formatEstimatedDeliveryTime(order.createdAt, order.estimatedPreparationTime) }}
+            </div>
+            <div class="text-xs text-slate-500 font-semibold leading-relaxed">
+              Siparişiniz yaklaşık <span class="text-indigo-700 font-bold">{{ order.estimatedPreparationTime }} dakika</span> içinde hazır olacaktır.
+            </div>
+          </div>
         </div>
 
         <!-- İptal Durumu Kartı (Eğer İptal Edildiyse) -->

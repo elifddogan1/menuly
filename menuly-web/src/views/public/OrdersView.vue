@@ -96,6 +96,13 @@ const formatTime = (dateStr) => {
   return date.toLocaleTimeString('tr-TR', { hour: '2-digit', minute: '2-digit' });
 };
 
+const formatEstimatedDeliveryTime = (createdAtStr, estimatedPrepTime) => {
+  if (!createdAtStr || !estimatedPrepTime) return '';
+  const date = new Date(createdAtStr);
+  date.setMinutes(date.getMinutes() + estimatedPrepTime);
+  return date.toLocaleTimeString('tr-TR', { hour: '2-digit', minute: '2-digit' });
+};
+
 const goBackToMenu = () => {
   router.push(`/menu/${tenantId}/catalog`);
 };
@@ -227,6 +234,16 @@ const formatCurrency = (val) => {
               >
                 {{ statusLabels[order.status] }}
               </span>
+            </div>
+
+            <!-- Estimated Delivery Time (If PENDING or PREPARING and estimatedPreparationTime exists) -->
+            <div v-if="(order.status === 'PENDING' || order.status === 'PREPARING') && order.estimatedPreparationTime" class="mb-4 bg-indigo-50/70 border border-indigo-100/50 rounded-2xl p-3.5 flex items-center gap-3">
+              <Clock class="w-4.5 h-4.5 text-indigo-600 shrink-0 animate-pulse" />
+              <div class="text-xs">
+                <span class="font-semibold text-slate-600">Tahmini Hazır Olma Saati:</span>
+                <span class="font-black text-indigo-700 ml-1">{{ formatEstimatedDeliveryTime(order.createdAt, order.estimatedPreparationTime) }}</span>
+                <span class="text-[10px] text-indigo-500 font-medium block">({{ order.estimatedPreparationTime }} dk. hazırlık süresi)</span>
+              </div>
             </div>
 
             <!-- Sipariş Kalemleri -->
