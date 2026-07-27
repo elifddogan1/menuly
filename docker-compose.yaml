@@ -27,6 +27,8 @@ services:
       - SPRING_DATASOURCE_PASSWORD=${DB_PASSWORD}
       - FRONTEND_BASE_URL=${FRONTEND_BASE_URL:-http://localhost:3000}
       - LOGGING_LEVEL_ORG_SPRINGFRAMEWORK_SECURITY=DEBUG
+      - ML_ENGINE_URL=http://ml-engine:5000
+
     depends_on:
       - postgres-db
     networks:
@@ -39,6 +41,14 @@ services:
       - "${FRONTEND_BIND:-127.0.0.1:3000}:80"
     depends_on:
       - backend-service
+    networks:
+      - menuly-network
+  ml-engine:
+    build: ./menuly-api/ml-engine
+    container_name: menuly-ml-engine
+    ports:
+      - "5000:5000"
+    restart: unless-stopped
     networks:
       - menuly-network
 
